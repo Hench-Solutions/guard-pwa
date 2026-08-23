@@ -149,7 +149,7 @@
 
 /* ---- stat card ---- */
 .stat-card {
-  background: var(--navy); color: #f4f8f1; border-radius: 22px; padding: 22px;
+  background: var(--accent); color: #f4f8f1; border-radius: 22px; padding: 22px;
   display: flex; flex-direction: column; gap: 4px; box-shadow: var(--shadow);
 }
 .stat-card .label { font-size: 12.5px; opacity: 0.7; }
@@ -165,8 +165,8 @@
   font-family: inherit; color: var(--ink);
 }
 .tile .icon-badge {
-  width: 52px; height: 52px; border-radius: 16px; background: var(--accent-soft);
-  color: var(--accent-dark); display: flex; align-items: center; justify-content: center;
+  width: 52px; height: 52px; border-radius: 16px; background: var(--brand-green-soft);
+  color: var(--brand-green-dark); display: flex; align-items: center; justify-content: center;
   font-size: 24px;
 }
 .tile .tile-label { font-size: 13.5px; font-weight: 700; }
@@ -214,7 +214,7 @@
 .btn.primary:disabled { opacity: 0.45; cursor: default; }
 .btn.ghost { background: var(--card); border: 2px solid var(--brand-green); color: var(--ink); }
 .linklike {
-  background: none; border: none; padding: 0; color: var(--accent-dark);
+  background: none; border: none; padding: 0; color: var(--brand-green-dark);
   font-size: inherit; cursor: pointer; text-decoration: underline; font-family: inherit;
 }
 
@@ -234,14 +234,14 @@
 /* PIN keypad */
 .field-pin { display: flex; justify-content: center; gap: 12px; margin: 14px 0; }
 .dot { width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid var(--ink-faint); display: inline-block; }
-.dot.filled { background: var(--accent); border-color: var(--accent); }
+.dot.filled { background: var(--brand-green); border-color: var(--brand-green); }
 .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px; }
 .key {
   padding: 16px 0; border-radius: 14px; border: none;
   background: var(--card); box-shadow: var(--shadow); font-size: 18px; cursor: pointer;
   font-family: inherit; color: var(--ink);
 }
-.key:active { background: var(--accent-soft); }
+.key:active { background: var(--brand-green-soft); }
 
 /* Photo capture */
 .thumbrow { display: flex; gap: 10px; flex-wrap: wrap; }
@@ -279,6 +279,6 @@
   width: 22px; height: 22px; border-radius: 50%; font-size: 11px;
   background: var(--line); color: var(--ink-faint);
 }
-.tracker .stage.done { background: var(--accent); color: #fff; }
+.tracker .stage.done { background: var(--brand-green); color: #fff; }
 .tracker .bar { flex: 1; height: 2px; background: var(--line); }
-.tracker .bar.done { background: var(--accent); }
+.tracker .bar.done { background: var(--brand-green); }
