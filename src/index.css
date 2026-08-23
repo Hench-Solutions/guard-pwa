@@ -13,6 +13,9 @@
   --navy: #1e3a78;          /* the logo's "VIMPACT" wordmark blue - stands in for black */
   --navy-soft: #1e3a7822;
 
+  --brand-green: #4f9e2e;   /* the logo's ring green, used on buttons */
+  --brand-green-dark: #397321;
+
   --good: #3f9a46;
   --good-soft: #3f9a4620;
   --warn: #e0932e;          /* the bottle-cap orange */

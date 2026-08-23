@@ -50,8 +50,7 @@ export default function Login() {
         <div className="band-illustration">
           <img src={logo} className="brand-logo brand-logo-glow" alt="Vimpact Care Pvt. Ltd." />
         </div>
-        <div className="brand">Vimpact Care</div>
-        <div className="tagline">Gate entry, captured the moment it happens</div>
+        <div className="tagline tagline-oneline">Captured at the gate, every time</div>
         <span className="ribbon ribbon-bottom" />
       </div>
       <div className="app-body">
