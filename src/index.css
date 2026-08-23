@@ -1,0 +1,28 @@
+:root {
+  --paper: #eef1ec;
+  --ink: #16211e;
+  --ink-soft: #4b5a54;
+  --ink-faint: #7c8b84;
+  --line: #d3dbd1;
+  --accent: #b5502a;
+  --accent-soft: #b5502a1a;
+  --good: #3f7a52;
+  --good-soft: #3f7a521a;
+  --warn: #96721f;
+  --warn-soft: #96721f1a;
+  --crit: #9a3a26;
+  --crit-soft: #9a3a261a;
+}
+
+* { box-sizing: border-box; }
+
+html, body, #root {
+  height: 100%;
+  margin: 0;
+  background: var(--ink);
+}
+
+body {
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  color: var(--ink);
+}
