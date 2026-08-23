@@ -9,6 +9,28 @@ const STATUS_LABEL = {
   failed: { text: 'Retrying', cls: 'crit' },
 };
 
+// Stage 1: photo captured on device. Stage 2: reached the middleware.
+// Stage 3: matched against BUSY. Echoes the reference app's route tracker.
+const STAGE_DONE = {
+  queued: 1,
+  failed: 1,
+  syncing: 2,
+  synced: 3,
+};
+
+function Tracker({ status }) {
+  const done = STAGE_DONE[status] || 0;
+  return (
+    <div className="tracker">
+      <span className={`stage ${done >= 1 ? 'done' : ''}`}>📄</span>
+      <span className={`bar ${done >= 2 ? 'done' : ''}`} />
+      <span className={`stage ${done >= 2 ? 'done' : ''}`}>☁️</span>
+      <span className={`bar ${done >= 3 ? 'done' : ''}`} />
+      <span className={`stage ${done >= 3 ? 'done' : ''}`}>✅</span>
+    </div>
+  );
+}
+
 export default function ViewGatePass() {
   const [entries, setEntries] = useState([]);
   const [query, setQuery] = useState('');
@@ -85,6 +107,7 @@ export default function ViewGatePass() {
 
                 {isOpen && (
                   <div className="row-card-detail">
+                    <Tracker status={entry.status} />
                     <div className="thumbrow">
                       {entry.photos.map((p, i) => (
                         <div key={i} className="thumb-with-remove">

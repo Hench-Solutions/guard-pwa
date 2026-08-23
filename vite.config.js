@@ -12,8 +12,8 @@ export default defineConfig({
         name: 'Vimpact Gate',
         short_name: 'Gate',
         description: 'Gate pass capture for Vimpact Care',
-        theme_color: '#16211E',
-        background_color: '#EEF1EC',
+        theme_color: '#E8763A',
+        background_color: '#F4EFE4',
         display: 'standalone',
         start_url: '/',
         icons: [

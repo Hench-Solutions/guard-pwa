@@ -1,17 +1,20 @@
 :root {
-  --paper: #eef1ec;
-  --ink: #16211e;
-  --ink-soft: #4b5a54;
-  --ink-faint: #7c8b84;
-  --line: #d3dbd1;
-  --accent: #b5502a;
-  --accent-soft: #b5502a1a;
-  --good: #3f7a52;
-  --good-soft: #3f7a521a;
-  --warn: #96721f;
-  --warn-soft: #96721f1a;
-  --crit: #9a3a26;
-  --crit-soft: #9a3a261a;
+  --paper: #f4efe4;       /* warm cream background, from the reference */
+  --card: #ffffff;
+  --ink: #2b2118;
+  --ink-soft: #7a6f60;
+  --ink-faint: #a89d8c;
+  --line: #ece4d4;
+  --accent: #e8763a;       /* terracotta/orange from the reference */
+  --accent-dark: #c85e28;
+  --accent-soft: #e8763a1f;
+  --good: #6f8f52;
+  --good-soft: #6f8f5220;
+  --warn: #d9a441;
+  --warn-soft: #d9a44122;
+  --crit: #c1503a;
+  --crit-soft: #c1503a20;
+  --shadow: 0 2px 6px rgba(43, 33, 24, 0.05), 0 10px 24px rgba(43, 33, 24, 0.06);
 }
 
 * { box-sizing: border-box; }
@@ -19,10 +22,10 @@
 html, body, #root {
   height: 100%;
   margin: 0;
-  background: var(--ink);
+  background: #ded4bd;
 }
 
 body {
-  font-family: 'Segoe UI', system-ui, sans-serif;
+  font-family: 'Manrope', 'Segoe UI', system-ui, sans-serif;
   color: var(--ink);
 }

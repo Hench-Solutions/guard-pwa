@@ -8,6 +8,7 @@ export default function Dashboard() {
   const navigate = useNavigate();
   const [pending, setPending] = useState(0);
   const session = getSession();
+  const initial = (session?.name || '?').charAt(0).toUpperCase();
 
   useEffect(() => {
     let mounted = true;
@@ -23,22 +24,42 @@ export default function Dashboard() {
 
   return (
     <div className="screen">
-      <ScreenHeader title="Vimpact Care · Gate" showBack={false} showHome={false} />
+      <ScreenHeader title="" showBack={false} showHome={false} />
       <div className="app-body">
-        {pending > 0 && (
-          <div className="banner">
-            {pending} {pending === 1 ? 'photo set' : 'photo sets'} waiting to sync
+        <div className="greet-row">
+          <div className="avatar">{initial}</div>
+          <div className="greet-text">
+            <div className="hello">Welcome back,</div>
+            <div className="name">{session?.name}</div>
           </div>
-        )}
-        <button className="btn primary big" onClick={() => navigate('/add')}>
-          + Add Gate Pass
-        </button>
-        <button className="btn ghost big" onClick={() => navigate('/list')}>
-          View Gate Pass
-        </button>
+          <div className="bell">
+            🔔
+            {pending > 0 && <span className="dot" />}
+          </div>
+        </div>
+
+        <div className="stat-card">
+          <span className="label">Waiting to sync</span>
+          <span className="value">{pending}</span>
+          <span className="sub">
+            {pending > 0 ? 'Uploading in the background — no action needed' : 'All caught up'}
+          </span>
+        </div>
+
+        <div className="tile-row">
+          <button className="tile" onClick={() => navigate('/add')}>
+            <span className="icon-badge">📷</span>
+            <span className="tile-label">Add Gate Pass</span>
+          </button>
+          <button className="tile" onClick={() => navigate('/list')}>
+            <span className="icon-badge">🗂️</span>
+            <span className="tile-label">View Gate Pass</span>
+          </button>
+        </div>
+
         <div className="spacer" />
         <p className="footnote">
-          Logged in as {session?.name} &middot; {session?.gate}
+          {session?.gate}
           {' · '}
           <button
             className="linklike"
