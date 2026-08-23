@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { listGatePasses, deleteGatePass, updateGatePass } from '../lib/db';
 import ScreenHeader from '../components/ScreenHeader';
 import SearchTrail from '../components/illustrations/SearchTrail';
+import searchGatePassImg from '../assets/search-gate-pass.png';
 
 const STATUS_LABEL = {
   queued: { text: 'Queued', cls: 'warn' },
@@ -87,7 +88,10 @@ export default function ViewGatePass() {
         />
 
         {filtered.length === 0 && (
-          <p className="hint">{entries.length === 0 ? 'No gate passes yet.' : 'No matches for that search.'}</p>
+          <>
+            <p className="hint">{entries.length === 0 ? 'No gate passes yet.' : 'No matches for that search.'}</p>
+            <img src={searchGatePassImg} className="scene-img" alt="Searching a gate pass by its number on a phone" />
+          </>
         )}
 
         <div className="list">
