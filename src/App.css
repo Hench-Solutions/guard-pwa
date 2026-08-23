@@ -37,6 +37,23 @@
   width: 150px; height: 150px; border-radius: 50%; object-fit: cover;
   box-shadow: 0 6px 18px rgba(0,0,0,0.28);
 }
+
+/* ---- business-card-style hero band, Login only ---- */
+.top-band-hero {
+  position: relative;
+  background: #101114;
+  overflow: hidden;
+  padding-top: 40px;
+  padding-bottom: 56px;
+}
+.ribbon {
+  position: absolute; left: 0; right: 0; height: 30px; background: var(--good);
+}
+.ribbon-top { top: 0; clip-path: polygon(0 0, 100% 0, 100% 35%, 78% 100%, 0 60%); }
+.ribbon-bottom { bottom: 0; clip-path: polygon(0 40%, 100% 65%, 100% 100%, 0 100%); }
+.brand-logo-glow {
+  box-shadow: 0 0 0 6px rgba(255,255,255,0.06), 0 0 46px 14px rgba(255,255,255,0.28);
+}
 .band-photo {
   width: 100%;
   max-height: 150px;

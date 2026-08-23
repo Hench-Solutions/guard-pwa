@@ -45,12 +45,14 @@ export default function Login() {
 
   return (
     <div className="screen">
-      <div className="top-band">
+      <div className="top-band top-band-hero">
+        <span className="ribbon ribbon-top" />
         <div className="band-illustration">
-          <img src={logo} className="brand-logo" alt="Vimpact Care Pvt. Ltd." />
+          <img src={logo} className="brand-logo brand-logo-glow" alt="Vimpact Care Pvt. Ltd." />
         </div>
         <div className="brand">Vimpact Care</div>
         <div className="tagline">Gate entry, captured the moment it happens</div>
+        <span className="ribbon ribbon-bottom" />
       </div>
       <div className="app-body">
         <div className="login-card card-overlap">
