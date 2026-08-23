@@ -34,8 +34,8 @@
 
 .band-illustration { display: flex; justify-content: center; margin-bottom: 6px; }
 .brand-logo {
-  width: 88px; height: 88px; border-radius: 50%; object-fit: cover;
-  box-shadow: 0 4px 14px rgba(0,0,0,0.18);
+  width: 150px; height: 150px; border-radius: 50%; object-fit: cover;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.28);
 }
 .band-photo {
   width: 100%;

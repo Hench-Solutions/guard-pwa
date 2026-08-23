@@ -1,14 +1,14 @@
 :root {
-  --paper: #f4f8f1;        /* light, green-tinted white */
+  --paper: #f2f3f1;        /* neutral off-white, no longer green-tinted */
   --card: #ffffff;
-  --ink: #1e2a22;          /* dark green-charcoal for text, not backgrounds */
-  --ink-soft: #5c6b60;
-  --ink-faint: #8b9a8e;
-  --line: #dde8d8;
+  --ink: #1e1f21;
+  --ink-soft: #5b5f5c;
+  --ink-faint: #8b8f8c;
+  --line: #e1e3df;
 
-  --accent: #4f9e2e;        /* leaf green, the logo's ring/stripe color */
-  --accent-dark: #397321;
-  --accent-soft: #4f9e2e1f;
+  --accent: #24262b;        /* the business card's dark charcoal */
+  --accent-dark: #131417;
+  --accent-soft: #24262b17;
 
   --navy: #1e3a78;          /* the logo's "VIMPACT" wordmark blue - stands in for black */
   --navy-soft: #1e3a7822;
@@ -28,7 +28,7 @@
 html, body, #root {
   height: 100%;
   margin: 0;
-  background: #dbe6d3;
+  background: #dcdedb;
 }
 
 body {
