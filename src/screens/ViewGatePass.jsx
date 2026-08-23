@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { listGatePasses, deleteGatePass, updateGatePass } from '../lib/db';
 import ScreenHeader from '../components/ScreenHeader';
-import SearchTrail from '../components/illustrations/SearchTrail';
 import searchGatePassImg from '../assets/search-gate-pass.png';
 
 const STATUS_LABEL = {
@@ -76,7 +75,7 @@ export default function ViewGatePass() {
       <div className="top-band">
         <ScreenHeader light title="Gate Pass History" />
         <div className="band-illustration">
-          <SearchTrail />
+          <img src={searchGatePassImg} className="band-photo" alt="Searching a gate pass by its number on a phone" />
         </div>
       </div>
       <div className="app-body">
@@ -88,10 +87,7 @@ export default function ViewGatePass() {
         />
 
         {filtered.length === 0 && (
-          <>
-            <p className="hint">{entries.length === 0 ? 'No gate passes yet.' : 'No matches for that search.'}</p>
-            <img src={searchGatePassImg} className="scene-img" alt="Searching a gate pass by its number on a phone" />
-          </>
+          <p className="hint">{entries.length === 0 ? 'No gate passes yet.' : 'No matches for that search.'}</p>
         )}
 
         <div className="list">

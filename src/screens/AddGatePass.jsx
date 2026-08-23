@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import { createGatePass } from '../lib/db';
 import { runSync } from '../lib/sync';
 import ScreenHeader from '../components/ScreenHeader';
-import TruckCheck from '../components/illustrations/TruckCheck';
 import addGatePassImg from '../assets/add-gate-pass.png';
 
 export default function AddGatePass() {
@@ -41,7 +40,7 @@ export default function AddGatePass() {
           title={<>New Gate Pass <span className="mono muted-light">&middot; pending no.</span></>}
         />
         <div className="band-illustration">
-          <TruckCheck />
+          <img src={addGatePassImg} className="band-photo" alt="Guard checking a gate pass against the delivered goods" />
         </div>
       </div>
       <div className="app-body">
@@ -66,10 +65,6 @@ export default function AddGatePass() {
 
           {!online && <div className="badge warn">Offline &middot; will queue on save</div>}
         </div>
-
-        {photos.length === 0 && (
-          <img src={addGatePassImg} className="scene-img" alt="Guard checking a gate pass against the delivered goods" />
-        )}
 
         <div className="spacer" />
         <div className="row-actions">
