@@ -173,7 +173,7 @@
 
 .field {
   box-sizing: border-box;
-  border: 2px solid var(--line);
+  border: 2px solid #b9c0b5;
   background: var(--card);
   box-shadow: var(--shadow);
   border-radius: 14px;
