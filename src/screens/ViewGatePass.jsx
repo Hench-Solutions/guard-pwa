@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { listGatePasses, deleteGatePass, updateGatePass } from '../lib/db';
 import ScreenHeader from '../components/ScreenHeader';
-import searchGatePassImg from '../assets/search-gate-pass.png';
+import SearchTrail from '../components/illustrations/SearchTrail';
 
 const STATUS_LABEL = {
   queued: { text: 'Queued', cls: 'warn' },
@@ -72,20 +72,22 @@ export default function ViewGatePass() {
 
   return (
     <div className="screen">
-      <ScreenHeader title="Gate Pass History" />
+      <div className="top-band">
+        <ScreenHeader light title="Gate Pass History" />
+        <div className="band-illustration">
+          <SearchTrail />
+        </div>
+      </div>
       <div className="app-body">
         <input
-          className="field"
+          className="field card-overlap"
           placeholder="Search date / gate pass no."
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
 
         {filtered.length === 0 && (
-          <>
-            <p className="hint">{entries.length === 0 ? 'No gate passes yet.' : 'No matches for that search.'}</p>
-            <img src={searchGatePassImg} className="scene-img" alt="Searching a gate pass by its number on a phone" />
-          </>
+          <p className="hint">{entries.length === 0 ? 'No gate passes yet.' : 'No matches for that search.'}</p>
         )}
 
         <div className="list">
