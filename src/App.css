@@ -74,6 +74,13 @@
   object-fit: cover;
   border-radius: 16px;
 }
+.band-photo-contain {
+  width: 100%;
+  height: auto;
+  max-height: 220px;
+  object-fit: contain;
+  border-radius: 16px;
+}
 
 .card-overlap { margin-top: -34px; position: relative; z-index: 1; border-radius: 22px 22px 18px 18px; }
 

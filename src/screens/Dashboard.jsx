@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { countPending } from '../lib/db';
 import { getSession, clearSession } from '../lib/session';
-import GateEntry from '../components/illustrations/GateEntry';
+import dashboardImg from '../assets/dashboard.png';
 
 function ProfileIcon() {
   return (
@@ -48,7 +48,7 @@ export default function Dashboard() {
           </div>
         </div>
         <div className="band-illustration">
-          <GateEntry />
+          <img src={dashboardImg} className="band-photo-contain" alt="Vimpact Care Gate Pass app preview" />
         </div>
       </div>
       <div className="app-body">
