@@ -34,13 +34,14 @@ export default function AddGatePass() {
 
   return (
     <div className="screen">
-      <div className="top-band">
-        <ScreenHeader
-          light
-          title={<>New Gate Pass <span className="mono muted-light">&middot; pending no.</span></>}
-        />
-        <div className="band-illustration">
-          <img src={addGatePassImg} className="band-photo" alt="Guard checking a gate pass against the delivered goods" />
+      <div className="top-band top-band-photo">
+        <img src={addGatePassImg} className="band-bg" alt="Guard checking a gate pass against the delivered goods" />
+        <div className="band-scrim" />
+        <div className="band-content">
+          <ScreenHeader
+            light
+            title={<>New Gate Pass <span className="mono muted-light">&middot; pending no.</span></>}
+          />
         </div>
       </div>
       <div className="app-body">

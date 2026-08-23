@@ -72,10 +72,11 @@ export default function ViewGatePass() {
 
   return (
     <div className="screen">
-      <div className="top-band">
-        <ScreenHeader light title="Gate Pass History" />
-        <div className="band-illustration">
-          <img src={searchGatePassImg} className="band-photo" alt="Searching a gate pass by its number on a phone" />
+      <div className="top-band top-band-photo">
+        <img src={searchGatePassImg} className="band-bg" alt="Searching a gate pass by its number on a phone" />
+        <div className="band-scrim" />
+        <div className="band-content">
+          <ScreenHeader light title="Gate Pass History" />
         </div>
       </div>
       <div className="app-body">
