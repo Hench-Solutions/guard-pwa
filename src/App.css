@@ -23,7 +23,7 @@
 
 /* ---- colored top band, cream body below, card overlapping the seam ---- */
 .top-band {
-  background: linear-gradient(160deg, var(--brand-green), var(--brand-green-dark));
+  background: linear-gradient(160deg, var(--accent), var(--accent-dark));
   color: #fff;
   padding: 26px 20px 52px;
   /* Square bottom edge on purpose: the overlapping card below carries all
