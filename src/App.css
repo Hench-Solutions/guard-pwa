@@ -5,6 +5,8 @@
   background: var(--paper);
   display: flex;
   flex-direction: column;
+  border: 4px solid var(--brand-green);
+  box-sizing: border-box;
 }
 
 .screen {
@@ -159,14 +161,19 @@
 .tile .tile-label { font-size: 13.5px; font-weight: 700; }
 
 .field {
-  border: none;
+  box-sizing: border-box;
+  border: 2px solid transparent;
   background: var(--card);
   box-shadow: var(--shadow);
   border-radius: 14px;
-  padding: 13px 16px;
+  padding: 12px 15px;
   font-size: 15px;
   width: 100%;
   font-family: inherit;
+}
+.field:focus {
+  outline: none;
+  border-color: var(--brand-green);
 }
 
 .capture-card {
