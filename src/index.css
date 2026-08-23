@@ -17,6 +17,10 @@
   --brand-green-dark: #397321;
   --brand-green-soft: #4f9e2e1f;
 
+  --bottle-blue: #2f7fc1;   /* the logo's middle (blue) bottle */
+  --bottle-blue-dark: #205d92;
+  --bottle-orange: #e0932e; /* same hue as the logo's third bottle; reuses --warn's value */
+
   --good: #3f9a46;
   --good-soft: #3f9a4620;
   --warn: #e0932e;          /* the bottle-cap orange */

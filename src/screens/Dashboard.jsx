@@ -50,11 +50,11 @@ export default function Dashboard() {
         </div>
 
         <div className="tile-row">
-          <button className="tile" onClick={() => navigate('/add')}>
+          <button className="tile tile-blue" onClick={() => navigate('/add')}>
             <span className="icon-badge">📷</span>
             <span className="tile-label">Add Gate Pass</span>
           </button>
-          <button className="tile" onClick={() => navigate('/list')}>
+          <button className="tile tile-orange" onClick={() => navigate('/list')}>
             <span className="icon-badge">🗂️</span>
             <span className="tile-label">View Gate Pass</span>
           </button>
