@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { validateMobile } from '../lib/api';
 import { startSession } from '../lib/session';
 import TruckCheck from '../components/illustrations/TruckCheck';
+import factoryImg from '../assets/factory.png';
 
 export default function Login() {
   const navigate = useNavigate();
@@ -85,6 +86,8 @@ export default function Login() {
             </div>
           )}
         </div>
+
+        <img src={factoryImg} className="factory-img" alt="Vimpact Care factory gate, goods received" />
       </div>
     </div>
   );
