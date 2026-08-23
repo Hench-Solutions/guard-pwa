@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { countPending } from '../lib/db';
 import { getSession, clearSession } from '../lib/session';
+import ScreenHeader from '../components/ScreenHeader';
 
 export default function Dashboard() {
   const navigate = useNavigate();
@@ -22,7 +23,7 @@ export default function Dashboard() {
 
   return (
     <div className="screen">
-      <div className="app-header">Vimpact Care &middot; Gate</div>
+      <ScreenHeader title="Vimpact Care · Gate" showBack={false} showHome={false} />
       <div className="app-body">
         {pending > 0 && (
           <div className="banner">

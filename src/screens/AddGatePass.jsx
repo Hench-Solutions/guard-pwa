@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { createGatePass } from '../lib/db';
 import { runSync } from '../lib/sync';
+import ScreenHeader from '../components/ScreenHeader';
 
 export default function AddGatePass() {
   const navigate = useNavigate();
@@ -32,9 +33,7 @@ export default function AddGatePass() {
 
   return (
     <div className="screen">
-      <div className="app-header">
-        New Gate Pass <span className="mono muted">&middot; pending no.</span>
-      </div>
+      <ScreenHeader title={<>New Gate Pass <span className="mono muted">&middot; pending no.</span></>} />
       <div className="app-body">
         <div className="thumbrow">
           {photos.map((p, i) => (

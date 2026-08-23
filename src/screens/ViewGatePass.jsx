@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { listGatePasses, deleteGatePass, updateGatePass } from '../lib/db';
+import ScreenHeader from '../components/ScreenHeader';
 
 const STATUS_LABEL = {
   queued: { text: 'Queued', cls: 'warn' },
@@ -48,7 +49,7 @@ export default function ViewGatePass() {
 
   return (
     <div className="screen">
-      <div className="app-header">Gate Pass History</div>
+      <ScreenHeader title="Gate Pass History" />
       <div className="app-body">
         <input
           className="field"
