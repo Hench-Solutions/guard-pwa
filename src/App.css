@@ -43,7 +43,8 @@
   box-shadow: var(--shadow);
 }
 
-.factory-img {
+.factory-img,
+.scene-img {
   width: 100%;
   border-radius: 18px;
   display: block;
