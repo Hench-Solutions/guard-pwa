@@ -43,39 +43,45 @@ export default function Login() {
 
   return (
     <div className="screen">
-      <div className="app-header">Vimpact Care &middot; Gate</div>
+      <div className="top-band">
+        <span className="brand-mark">🚧</span>
+        <div className="brand">Vimpact Care</div>
+        <div className="tagline">Gate entry, captured the moment it happens</div>
+      </div>
       <div className="app-body">
-        {step === 'mobile' && (
-          <form onSubmit={handleCheckMobile}>
-            <p className="hint">Step 1 &middot; Enter your registered mobile number</p>
-            <input
-              className="field"
-              inputMode="numeric"
-              maxLength={10}
-              placeholder="10-digit mobile no."
-              value={mobile}
-              onChange={(e) => setMobile(e.target.value.replace(/\D/g, ''))}
-              autoFocus
-            />
-            {error && <p className="error">{error}</p>}
-            <button className="btn primary" type="submit" disabled={checking}>
-              {checking ? 'Checking…' : 'Continue'}
-            </button>
-          </form>
-        )}
+        <div className="login-card card-overlap">
+          {step === 'mobile' && (
+            <form onSubmit={handleCheckMobile}>
+              <p className="hint">Step 1 &middot; Enter your registered mobile number</p>
+              <input
+                className="field"
+                inputMode="numeric"
+                maxLength={10}
+                placeholder="10-digit mobile no."
+                value={mobile}
+                onChange={(e) => setMobile(e.target.value.replace(/\D/g, ''))}
+                autoFocus
+              />
+              {error && <p className="error">{error}</p>}
+              <button className="btn primary big" type="submit" disabled={checking}>
+                {checking ? 'Checking…' : 'Continue'}
+              </button>
+            </form>
+          )}
 
-        {step === 'pin' && (
-          <div>
-            <p className="badge good">Matched to {account.name} &middot; {account.gate}</p>
-            <p className="hint">Step 2 &middot; Set your 4-digit PIN</p>
-            <div className="field-pin">
-              {[0, 1, 2, 3].map((i) => (
-                <span key={i} className={i < pin.length ? 'dot filled' : 'dot'} />
-              ))}
+          {step === 'pin' && (
+            <div>
+              <p className="badge good">Matched to {account.name} &middot; {account.gate}</p>
+              <p className="hint">Step 2 &middot; Set your 4-digit PIN</p>
+              <div className="field-pin">
+                {[0, 1, 2, 3].map((i) => (
+                  <span key={i} className={i < pin.length ? 'dot filled' : 'dot'} />
+                ))}
+              </div>
+              <Keypad onDigit={handlePinDigit} onBackspace={() => setPin(pin.slice(0, -1))} />
             </div>
-            <Keypad onDigit={handlePinDigit} onBackspace={() => setPin(pin.slice(0, -1))} />
-          </div>
-        )}
+          )}
+        </div>
       </div>
     </div>
   );

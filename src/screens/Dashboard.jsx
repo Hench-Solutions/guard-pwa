@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { countPending } from '../lib/db';
 import { getSession, clearSession } from '../lib/session';
-import ScreenHeader from '../components/ScreenHeader';
 
 export default function Dashboard() {
   const navigate = useNavigate();
@@ -24,8 +23,7 @@ export default function Dashboard() {
 
   return (
     <div className="screen">
-      <ScreenHeader title="" showBack={false} showHome={false} />
-      <div className="app-body">
+      <div className="top-band">
         <div className="greet-row">
           <div className="avatar">{initial}</div>
           <div className="greet-text">
@@ -37,8 +35,9 @@ export default function Dashboard() {
             {pending > 0 && <span className="dot" />}
           </div>
         </div>
-
-        <div className="stat-card">
+      </div>
+      <div className="app-body">
+        <div className="stat-card card-overlap">
           <span className="label">Waiting to sync</span>
           <span className="value">{pending}</span>
           <span className="sub">
