@@ -32,8 +32,10 @@ export default function Dashboard() {
 
   return (
     <div className="screen">
-      <div className="top-band">
-        <div className="greet-row">
+      <div className="top-band top-band-photo">
+        <img src={dashboardImg} className="band-bg" alt="Vimpact Care Gate Pass app preview" />
+        <div className="band-scrim" />
+        <div className="greet-row band-content">
           <div className="avatar">
             <ProfileIcon />
           </div>
@@ -46,9 +48,6 @@ export default function Dashboard() {
             🔔
             {pending > 0 && <span className="dot" />}
           </div>
-        </div>
-        <div className="band-illustration">
-          <img src={dashboardImg} className="band-photo-contain" alt="Vimpact Care Gate Pass app preview" />
         </div>
       </div>
       <div className="app-body">

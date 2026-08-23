@@ -82,6 +82,18 @@
   border-radius: 16px;
 }
 
+/* band filled edge-to-edge by a photo, with content readable on top */
+.top-band-photo { position: relative; overflow: hidden; min-height: 210px; }
+.band-bg {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; object-position: top center;
+}
+.band-scrim {
+  position: absolute; inset: 0;
+  background: linear-gradient(180deg, rgba(10,11,13,0.65) 0%, rgba(10,11,13,0.35) 55%, rgba(10,11,13,0.55) 100%);
+}
+.band-content { position: relative; z-index: 1; }
+
 .card-overlap { margin-top: -34px; position: relative; z-index: 1; border-radius: 22px 22px 18px 18px; }
 
 .login-card {
