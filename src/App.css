@@ -39,7 +39,17 @@
   width: 190px; height: 190px; border-radius: 50%; object-fit: cover;
   box-shadow: 0 6px 18px rgba(0,0,0,0.28);
 }
-.tagline-oneline { white-space: nowrap; text-align: center; font-size: 13px; max-width: none; margin-top: 10px; }
+.tagline-oneline {
+  white-space: nowrap; text-align: center; max-width: none; margin-top: 10px;
+  font-family: 'Anton', 'Manrope', sans-serif;
+  font-size: 15px;
+  color: var(--brand-green);
+  opacity: 1;
+  letter-spacing: 0.02em;
+}
+
+.login-form { display: flex; flex-direction: column; gap: 14px; }
+.btn-center { align-self: center; padding: 12px 38px; }
 
 /* ---- business-card-style hero band, Login only ---- */
 .top-band-hero {

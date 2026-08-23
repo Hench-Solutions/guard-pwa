@@ -56,7 +56,7 @@ export default function Login() {
       <div className="app-body">
         <div className="login-card card-overlap">
           {step === 'mobile' && (
-            <form onSubmit={handleCheckMobile}>
+            <form onSubmit={handleCheckMobile} className="login-form">
               <p className="hint">Step 1 &middot; Enter your registered mobile number</p>
               <input
                 className="field"
@@ -68,7 +68,7 @@ export default function Login() {
                 autoFocus
               />
               {error && <p className="error">{error}</p>}
-              <button className="btn primary big" type="submit" disabled={checking}>
+              <button className="btn primary btn-center" type="submit" disabled={checking}>
                 {checking ? 'Checking…' : 'Continue'}
               </button>
             </form>
