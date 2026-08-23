@@ -23,14 +23,18 @@
 .top-band {
   background: linear-gradient(160deg, var(--accent), var(--accent-dark));
   color: #fff;
-  padding: 30px 20px 46px;
-  border-radius: 0 0 30px 30px;
+  padding: 26px 20px 52px;
+  /* Square bottom edge on purpose: the overlapping card below carries all
+     the rounding. A curved band edge under a square card corner is what
+     produced the stray orange slivers peeking out at the seam. */
 }
 .brand-mark { font-size: 26px; }
 .top-band .brand { font-size: 19px; font-weight: 800; margin-top: 8px; }
 .top-band .tagline { font-size: 12.5px; opacity: 0.85; margin-top: 4px; max-width: 240px; }
 
-.card-overlap { margin-top: -30px; }
+.band-illustration { display: flex; justify-content: center; margin-bottom: 6px; }
+
+.card-overlap { margin-top: -34px; position: relative; z-index: 1; border-radius: 22px 22px 18px 18px; }
 
 .login-card {
   background: var(--card);

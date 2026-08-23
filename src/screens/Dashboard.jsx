@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { countPending } from '../lib/db';
 import { getSession, clearSession } from '../lib/session';
+import GateEntry from '../components/illustrations/GateEntry';
 
 export default function Dashboard() {
   const navigate = useNavigate();
@@ -34,6 +35,9 @@ export default function Dashboard() {
             🔔
             {pending > 0 && <span className="dot" />}
           </div>
+        </div>
+        <div className="band-illustration">
+          <GateEntry />
         </div>
       </div>
       <div className="app-body">

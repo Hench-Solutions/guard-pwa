@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { validateMobile } from '../lib/api';
 import { startSession } from '../lib/session';
+import TruckCheck from '../components/illustrations/TruckCheck';
 
 export default function Login() {
   const navigate = useNavigate();
@@ -44,7 +45,9 @@ export default function Login() {
   return (
     <div className="screen">
       <div className="top-band">
-        <span className="brand-mark">🚧</span>
+        <div className="band-illustration">
+          <TruckCheck />
+        </div>
         <div className="brand">Vimpact Care</div>
         <div className="tagline">Gate entry, captured the moment it happens</div>
       </div>
