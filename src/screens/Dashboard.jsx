@@ -4,11 +4,19 @@ import { countPending } from '../lib/db';
 import { getSession, clearSession } from '../lib/session';
 import GateEntry from '../components/illustrations/GateEntry';
 
+function ProfileIcon() {
+  return (
+    <svg viewBox="0 0 40 40" width="26" height="26" role="img" aria-label="Profile">
+      <circle cx="20" cy="14" r="7" fill="#fff" opacity="0.9" />
+      <path d="M6 35c1.5-9 8-13 14-13s12.5 4 14 13" fill="#fff" opacity="0.9" />
+    </svg>
+  );
+}
+
 export default function Dashboard() {
   const navigate = useNavigate();
   const [pending, setPending] = useState(0);
   const session = getSession();
-  const initial = (session?.name || '?').charAt(0).toUpperCase();
 
   useEffect(() => {
     let mounted = true;
@@ -26,10 +34,13 @@ export default function Dashboard() {
     <div className="screen">
       <div className="top-band">
         <div className="greet-row">
-          <div className="avatar">{initial}</div>
+          <div className="avatar">
+            <ProfileIcon />
+          </div>
           <div className="greet-text">
             <div className="hello">Welcome back,</div>
             <div className="name">{session?.name}</div>
+            <span className="greet-underline" />
           </div>
           <div className="bell">
             🔔
