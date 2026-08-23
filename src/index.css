@@ -1,20 +1,26 @@
 :root {
-  --paper: #f4efe4;       /* warm cream background, from the reference */
+  --paper: #f4f8f1;        /* light, green-tinted white */
   --card: #ffffff;
-  --ink: #2b2118;
-  --ink-soft: #7a6f60;
-  --ink-faint: #a89d8c;
-  --line: #ece4d4;
-  --accent: #e8763a;       /* terracotta/orange from the reference */
-  --accent-dark: #c85e28;
-  --accent-soft: #e8763a1f;
-  --good: #6f8f52;
-  --good-soft: #6f8f5220;
-  --warn: #d9a441;
-  --warn-soft: #d9a44122;
-  --crit: #c1503a;
-  --crit-soft: #c1503a20;
-  --shadow: 0 2px 6px rgba(43, 33, 24, 0.05), 0 10px 24px rgba(43, 33, 24, 0.06);
+  --ink: #1e2a22;          /* dark green-charcoal for text, not backgrounds */
+  --ink-soft: #5c6b60;
+  --ink-faint: #8b9a8e;
+  --line: #dde8d8;
+
+  --accent: #4f9e2e;        /* leaf green, the logo's ring/stripe color */
+  --accent-dark: #397321;
+  --accent-soft: #4f9e2e1f;
+
+  --navy: #1e3a78;          /* the logo's "VIMPACT" wordmark blue - stands in for black */
+  --navy-soft: #1e3a7822;
+
+  --good: #3f9a46;
+  --good-soft: #3f9a4620;
+  --warn: #e0932e;          /* the bottle-cap orange */
+  --warn-soft: #e0932e22;
+  --crit: #d43a2c;          /* the "CARE" wordmark red */
+  --crit-soft: #d43a2c20;
+
+  --shadow: 0 2px 6px rgba(30, 42, 34, 0.06), 0 10px 24px rgba(30, 42, 34, 0.07);
 }
 
 * { box-sizing: border-box; }
@@ -22,7 +28,7 @@
 html, body, #root {
   height: 100%;
   margin: 0;
-  background: #ded4bd;
+  background: #dbe6d3;
 }
 
 body {

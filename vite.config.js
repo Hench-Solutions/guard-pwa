@@ -7,18 +7,18 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg'],
+      includeAssets: ['favicon.svg', 'vimpact-logo.png'],
       manifest: {
         name: 'Vimpact Gate',
         short_name: 'Gate',
         description: 'Gate pass capture for Vimpact Care',
-        theme_color: '#E8763A',
-        background_color: '#F4EFE4',
+        theme_color: '#4F9E2E',
+        background_color: '#F4F8F1',
         display: 'standalone',
         start_url: '/',
         icons: [
-          { src: 'pwa-192.png', sizes: '192x192', type: 'image/png' },
-          { src: 'pwa-512.png', sizes: '512x512', type: 'image/png' },
+          { src: 'vimpact-logo.png', sizes: '192x192', type: 'image/png' },
+          { src: 'vimpact-logo.png', sizes: '512x512', type: 'image/png' },
         ],
       },
       workbox: {

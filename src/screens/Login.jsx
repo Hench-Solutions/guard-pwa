@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { validateMobile } from '../lib/api';
 import { startSession } from '../lib/session';
-import TruckCheck from '../components/illustrations/TruckCheck';
 import factoryImg from '../assets/factory.png';
+import logo from '../assets/vimpact-logo.png';
 
 export default function Login() {
   const navigate = useNavigate();
@@ -47,7 +47,7 @@ export default function Login() {
     <div className="screen">
       <div className="top-band">
         <div className="band-illustration">
-          <TruckCheck />
+          <img src={logo} className="brand-logo" alt="Vimpact Care Pvt. Ltd." />
         </div>
         <div className="brand">Vimpact Care</div>
         <div className="tagline">Gate entry, captured the moment it happens</div>
