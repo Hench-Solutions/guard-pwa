@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { listGatePasses, deleteGatePass } from '../lib/db';
-import { fetchGatePassList, deleteGatePassRemote, resolvePhotoUrl } from '../lib/api';
+import { fetchGatePassList, fetchGatePassPhotos, deleteGatePassRemote, resolvePhotoUrl } from '../lib/api';
 import ScreenHeader from '../components/ScreenHeader';
 import searchGatePassImg from '../assets/search-gate-pass.png';
 
@@ -32,6 +32,7 @@ export default function ViewGatePass() {
   const [rows, setRows] = useState([]);
   const [query, setQuery] = useState('');
   const [openKey, setOpenKey] = useState(null);
+  const [openPhotos, setOpenPhotos] = useState([]);
   const [loadError, setLoadError] = useState('');
 
   async function reload() {
@@ -92,6 +93,22 @@ export default function ViewGatePass() {
     return idText.includes(q) || dateText.includes(q);
   });
 
+  async function handleToggle(row) {
+    if (openKey === row.key) {
+      setOpenKey(null);
+      return;
+    }
+    setOpenKey(row.key);
+    setOpenPhotos([]);
+    if (row.source === 'server') {
+      try {
+        setOpenPhotos(await fetchGatePassPhotos(row.gatePassId));
+      } catch {
+        setOpenPhotos([]);
+      }
+    }
+  }
+
   async function handleDelete(row) {
     if (!window.confirm('Delete this gate pass? This is your one allowed correction.')) return;
     try {
@@ -135,7 +152,7 @@ export default function ViewGatePass() {
             const isOpen = openKey === row.key;
             return (
               <div key={row.key} className="row-card-full">
-                <button className="row-card-head" onClick={() => setOpenKey(isOpen ? null : row.key)}>
+                <button className="row-card-head" onClick={() => handleToggle(row)}>
                   {row.thumbUrl && <img src={row.thumbUrl} className="thumb-img small" alt="" />}
                   <div className="rt">
                     <span className="id">{row.gatePassNo || 'Pending…'}</span>
@@ -150,14 +167,13 @@ export default function ViewGatePass() {
                 {isOpen && (
                   <div className="row-card-detail">
                     <Tracker stagesDone={row.stagesDone} />
-                    {row.thumbUrl && (
-                      <div className="thumbrow">
-                        <img src={row.thumbUrl} className="thumb-img" alt="page 1" />
-                        {row.photoCount > 1 && (
-                          <span className="badge warn">+{row.photoCount - 1} more</span>
-                        )}
-                      </div>
-                    )}
+                    <div className="thumbrow">
+                      {row.source === 'server'
+                        ? openPhotos.map((url, i) => (
+                            <img key={i} src={url} className="thumb-img" alt={`page ${i + 1}`} />
+                          ))
+                        : row.thumbUrl && <img src={row.thumbUrl} className="thumb-img" alt="page 1" />}
+                    </div>
                     <button className="btn ghost small" onClick={() => handleDelete(row)}>
                       Delete entry (one-time)
                     </button>
