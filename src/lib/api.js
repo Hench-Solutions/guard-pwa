@@ -35,19 +35,24 @@ async function postJson(path, body) {
   return unwrap(res);
 }
 
+// The whole Auth flow is one endpoint on the server too, dispatched by Mode.
+function postAuthAction(mode, fields) {
+  return postJson('/v1/Auth', { Mode: mode, ...fields });
+}
+
 export async function validateMobile(mobile) {
   // -> { guardId, name, gateName, hasPin }
-  return postJson('/v1/Auth/validate-mobile', { mobile });
+  return postAuthAction('ValidateMobile', { Mobile: mobile });
 }
 
 export async function setPin(mobile, pin) {
   // -> { token, guardId, name, gateName }
-  return postJson('/v1/Auth/set-pin', { mobile, pin });
+  return postAuthAction('SetPin', { Mobile: mobile, Pin: pin });
 }
 
 export async function verifyPin(mobile, pin) {
   // -> { token, guardId, name, gateName }
-  return postJson('/v1/Auth/verify-pin', { mobile, pin });
+  return postAuthAction('VerifyPin', { Mobile: mobile, Pin: pin });
 }
 
 // The whole write surface (Add/Delete/DeletePhoto) is one endpoint on the
