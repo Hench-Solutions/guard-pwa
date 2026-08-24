@@ -1,44 +1,81 @@
 import { useEffect, useState } from 'react';
-import { listGatePasses, deleteGatePass, updateGatePass } from '../lib/db';
+import { listGatePasses, deleteGatePass } from '../lib/db';
+import { fetchGatePassList, deleteGatePassRemote, resolvePhotoUrl } from '../lib/api';
 import ScreenHeader from '../components/ScreenHeader';
 import searchGatePassImg from '../assets/search-gate-pass.png';
 
-const STATUS_LABEL = {
+// Local statuses (this device's upload queue, before the server has it).
+const LOCAL_STATUS_LABEL = {
   queued: { text: 'Queued', cls: 'warn' },
   syncing: { text: 'Syncing', cls: 'warn' },
-  synced: { text: 'Matched', cls: 'good' },
   failed: { text: 'Retrying', cls: 'crit' },
 };
 
-// Stage 1: photo captured on device. Stage 2: reached the middleware.
-// Stage 3: matched against BUSY. Echoes the reference app's route tracker.
-const STAGE_DONE = {
-  queued: 1,
-  failed: 1,
-  syncing: 2,
-  synced: 3,
-};
-
-function Tracker({ status }) {
-  const done = STAGE_DONE[status] || 0;
+// Stage 1: captured on device. Stage 2: reached the server. Stage 3:
+// matched against BUSY - not built yet, so every server-confirmed entry
+// currently shows 2/3 until the reconciliation engine exists.
+function Tracker({ stagesDone }) {
   return (
     <div className="tracker">
-      <span className={`stage ${done >= 1 ? 'done' : ''}`}>📄</span>
-      <span className={`bar ${done >= 2 ? 'done' : ''}`} />
-      <span className={`stage ${done >= 2 ? 'done' : ''}`}>☁️</span>
-      <span className={`bar ${done >= 3 ? 'done' : ''}`} />
-      <span className={`stage ${done >= 3 ? 'done' : ''}`}>✅</span>
+      <span className={`stage ${stagesDone >= 1 ? 'done' : ''}`}>📄</span>
+      <span className={`bar ${stagesDone >= 2 ? 'done' : ''}`} />
+      <span className={`stage ${stagesDone >= 2 ? 'done' : ''}`}>☁️</span>
+      <span className={`bar ${stagesDone >= 3 ? 'done' : ''}`} />
+      <span className={`stage ${stagesDone >= 3 ? 'done' : ''}`}>✅</span>
     </div>
   );
 }
 
+const LOCAL_STAGE_DONE = { queued: 1, failed: 1, syncing: 2 };
+
 export default function ViewGatePass() {
-  const [entries, setEntries] = useState([]);
+  const [rows, setRows] = useState([]);
   const [query, setQuery] = useState('');
-  const [openId, setOpenId] = useState(null);
+  const [openKey, setOpenKey] = useState(null);
+  const [loadError, setLoadError] = useState('');
 
   async function reload() {
-    setEntries(await listGatePasses());
+    const local = await listGatePasses();
+
+    let server = [];
+    try {
+      server = await fetchGatePassList();
+      setLoadError('');
+    } catch (err) {
+      // Server list failing shouldn't hide what's already known locally -
+      // the guard still sees their pending uploads even if offline right now.
+      setLoadError(err.message);
+    }
+
+    const serverRows = server.map((s) => ({
+      key: `server-${s.gatePassId}`,
+      source: 'server',
+      gatePassId: s.gatePassId,
+      gatePassNo: s.gatePassNo,
+      createdAt: s.createdAt,
+      photoCount: s.photoCount,
+      thumbUrl: resolvePhotoUrl(s.firstPhotoUrl),
+      statusLabel: { text: 'Submitted', cls: 'good' },
+      stagesDone: 2,
+    }));
+
+    // Only show local entries that haven't reached the server yet - once
+    // synced, the server row above is the same gate pass and takes over.
+    const pendingRows = local
+      .filter((l) => l.status !== 'synced')
+      .map((l) => ({
+        key: `local-${l.localId}`,
+        source: 'local',
+        localId: l.localId,
+        gatePassNo: l.gatePassNo,
+        createdAt: l.createdAt,
+        photoCount: l.photos.length,
+        thumbUrl: l.photos[0]?.url || null,
+        statusLabel: LOCAL_STATUS_LABEL[l.status] || LOCAL_STATUS_LABEL.queued,
+        stagesDone: LOCAL_STAGE_DONE[l.status] || 0,
+      }));
+
+    setRows([...pendingRows, ...serverRows].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)));
   }
 
   useEffect(() => {
@@ -47,27 +84,27 @@ export default function ViewGatePass() {
     return () => clearInterval(interval);
   }, []);
 
-  const filtered = entries.filter((e) => {
+  const filtered = rows.filter((r) => {
     if (!query) return true;
     const q = query.toLowerCase();
-    const idText = (e.gatePassNo || e.localId).toLowerCase();
-    const dateText = new Date(e.createdAt).toLocaleDateString().toLowerCase();
+    const idText = (r.gatePassNo || r.localId || '').toLowerCase();
+    const dateText = new Date(r.createdAt).toLocaleDateString().toLowerCase();
     return idText.includes(q) || dateText.includes(q);
   });
 
-  async function handleDelete(entry) {
-    if (entry.editUsed) return;
+  async function handleDelete(row) {
     if (!window.confirm('Delete this gate pass? This is your one allowed correction.')) return;
-    await deleteGatePass(entry.localId);
-    setOpenId(null);
-    reload();
-  }
-
-  async function handleRemovePhoto(entry, index) {
-    if (entry.editUsed) return;
-    const nextPhotos = entry.photos.filter((_, i) => i !== index);
-    await updateGatePass(entry.localId, { photos: nextPhotos, editUsed: true });
-    reload();
+    try {
+      if (row.source === 'server') {
+        await deleteGatePassRemote(row.gatePassId);
+      } else {
+        await deleteGatePass(row.localId);
+      }
+      setOpenKey(null);
+      reload();
+    } catch (err) {
+      alert(err.message);
+    }
   }
 
   return (
@@ -87,58 +124,43 @@ export default function ViewGatePass() {
           onChange={(e) => setQuery(e.target.value)}
         />
 
+        {loadError && <p className="error">{loadError} &middot; showing what's on this device.</p>}
+
         {filtered.length === 0 && (
-          <p className="hint">{entries.length === 0 ? 'No gate passes yet.' : 'No matches for that search.'}</p>
+          <p className="hint">{rows.length === 0 ? 'No gate passes yet.' : 'No matches for that search.'}</p>
         )}
 
         <div className="list">
-          {filtered.map((entry) => {
-            const status = STATUS_LABEL[entry.status] || STATUS_LABEL.queued;
-            const isOpen = openId === entry.localId;
+          {filtered.map((row) => {
+            const isOpen = openKey === row.key;
             return (
-              <div key={entry.localId} className="row-card-full">
-                <button
-                  className="row-card-head"
-                  onClick={() => setOpenId(isOpen ? null : entry.localId)}
-                >
-                  {entry.photos[0] && (
-                    <img src={entry.photos[0].url} className="thumb-img small" alt="" />
-                  )}
+              <div key={row.key} className="row-card-full">
+                <button className="row-card-head" onClick={() => setOpenKey(isOpen ? null : row.key)}>
+                  {row.thumbUrl && <img src={row.thumbUrl} className="thumb-img small" alt="" />}
                   <div className="rt">
-                    <span className="id">{entry.gatePassNo || 'Pending…'}</span>
+                    <span className="id">{row.gatePassNo || 'Pending…'}</span>
                     <span className="muted">
-                      {new Date(entry.createdAt).toLocaleDateString()} &middot;{' '}
-                      {entry.photos.length} photo{entry.photos.length > 1 ? 's' : ''}
+                      {new Date(row.createdAt).toLocaleDateString()} &middot; {row.photoCount} photo
+                      {row.photoCount === 1 ? '' : 's'}
                     </span>
                   </div>
-                  <span className={`badge ${status.cls}`}>{status.text}</span>
+                  <span className={`badge ${row.statusLabel.cls}`}>{row.statusLabel.text}</span>
                 </button>
 
                 {isOpen && (
                   <div className="row-card-detail">
-                    <Tracker status={entry.status} />
-                    <div className="thumbrow">
-                      {entry.photos.map((p, i) => (
-                        <div key={i} className="thumb-with-remove">
-                          <img src={p.url} className="thumb-img" alt={`page ${i + 1}`} />
-                          {!entry.editUsed && (
-                            <button
-                              className="thumb-remove"
-                              onClick={() => handleRemovePhoto(entry, i)}
-                            >
-                              ✕
-                            </button>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                    {entry.editUsed ? (
-                      <p className="footnote">Correction already used for this entry.</p>
-                    ) : (
-                      <button className="btn ghost small" onClick={() => handleDelete(entry)}>
-                        Delete entry (one-time)
-                      </button>
+                    <Tracker stagesDone={row.stagesDone} />
+                    {row.thumbUrl && (
+                      <div className="thumbrow">
+                        <img src={row.thumbUrl} className="thumb-img" alt="page 1" />
+                        {row.photoCount > 1 && (
+                          <span className="badge warn">+{row.photoCount - 1} more</span>
+                        )}
+                      </div>
                     )}
+                    <button className="btn ghost small" onClick={() => handleDelete(row)}>
+                      Delete entry (one-time)
+                    </button>
                   </div>
                 )}
               </div>
