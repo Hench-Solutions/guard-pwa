@@ -131,7 +131,7 @@ export default function ViewGatePass() {
   }
 
   async function handleDelete(row) {
-    if (!window.confirm('Delete this gate pass? This is your one allowed correction.')) return;
+    if (!window.confirm('Delete this gate pass?')) return;
     try {
       if (row.source === 'server') {
         await deleteGatePassRemote(row.gatePassId);
@@ -146,7 +146,7 @@ export default function ViewGatePass() {
   }
 
   async function handleDeletePhoto(row, photo) {
-    if (!window.confirm('Delete this photo? This uses this gate pass\'s one allowed correction.')) return;
+    if (!window.confirm('Delete this photo?')) return;
     try {
       await deleteGatePassPhoto(row.gatePassId, photo.photoId);
       setOpenPhotos((prev) => prev.filter((p) => p.photoId !== photo.photoId));
@@ -209,15 +209,13 @@ export default function ViewGatePass() {
                                 alt="Gate pass page"
                                 onClick={() => setLightboxUrl(photo.url)}
                               />
-                              {!row.editUsed && (
-                                <button
-                                  className="thumb-remove"
-                                  onClick={() => handleDeletePhoto(row, photo)}
-                                  aria-label="Delete this photo"
-                                >
-                                  ✕
-                                </button>
-                              )}
+                              <button
+                                className="thumb-remove"
+                                onClick={() => handleDeletePhoto(row, photo)}
+                                aria-label="Delete this photo"
+                              >
+                                ✕
+                              </button>
                             </div>
                           ))
                         : row.thumbUrl && (
@@ -229,13 +227,9 @@ export default function ViewGatePass() {
                             />
                           )}
                     </div>
-                    {row.editUsed ? (
-                      <p className="footnote">Correction already used for this entry.</p>
-                    ) : (
-                      <button className="btn ghost small" onClick={() => handleDelete(row)}>
-                        Delete entry (one-time)
-                      </button>
-                    )}
+                    <button className="btn ghost small" onClick={() => handleDelete(row)}>
+                      Delete entry
+                    </button>
                   </div>
                 )}
               </div>
