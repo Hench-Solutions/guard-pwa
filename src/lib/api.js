@@ -50,18 +50,43 @@ export async function verifyPin(mobile, pin) {
   return postJson('/v1/Auth/verify-pin', { mobile, pin });
 }
 
+// The whole write surface (Add/Delete/DeletePhoto) is one endpoint on the
+// server, dispatched by a Mode field - this is the one place that builds
+// that form and posts it, so nothing else needs to know that's how it works.
+async function postGatePassAction(mode, fields = {}) {
+  const form = new FormData();
+  form.append('Mode', mode);
+  for (const [key, value] of Object.entries(fields)) {
+    if (value === undefined || value === null) continue;
+    form.append(key, value);
+  }
+
+  let res;
+  try {
+    res = await fetch(`${API_BASE}/v1/GatePass`, {
+      method: 'POST',
+      headers: { ...authHeader() }, // no Content-Type - the browser sets the multipart boundary
+      body: form,
+    });
+  } catch {
+    throw new Error('Cannot reach the server. Check your connection and try again.');
+  }
+  return unwrap(res);
+}
+
 export async function uploadGatePass(record) {
   // record.photos is [{ url, blob }] - blob is the real File captured by
   // the camera/gallery input, sent as-is; the server assigns the real
   // Gate Pass No. (ddMMyy + daily counter), we never generate it locally.
   const form = new FormData();
+  form.append('Mode', 'Add');
   record.photos.forEach((photo, i) => {
-    form.append('photos', photo.blob, `page-${i + 1}.jpg`);
+    form.append('Photos', photo.blob, `page-${i + 1}.jpg`);
   });
 
   let res;
   try {
-    res = await fetch(`${API_BASE}/v1/GatePass/submit`, {
+    res = await fetch(`${API_BASE}/v1/GatePass`, {
       method: 'POST',
       headers: { ...authHeader() }, // no Content-Type - the browser sets the multipart boundary
       body: form,
@@ -98,27 +123,9 @@ export async function fetchGatePassPhotos(gatePassId) {
 }
 
 export async function deleteGatePassPhoto(gatePassId, photoId) {
-  let res;
-  try {
-    res = await fetch(`${API_BASE}/v1/GatePass/${gatePassId}/photos/${photoId}`, {
-      method: 'DELETE',
-      headers: { ...authHeader() },
-    });
-  } catch {
-    throw new Error('Cannot reach the server. Check your connection and try again.');
-  }
-  return unwrap(res);
+  return postGatePassAction('DeletePhoto', { GatePassId: gatePassId, PhotoId: photoId });
 }
 
 export async function deleteGatePassRemote(gatePassId) {
-  let res;
-  try {
-    res = await fetch(`${API_BASE}/v1/GatePass/${gatePassId}`, {
-      method: 'DELETE',
-      headers: { ...authHeader() },
-    });
-  } catch {
-    throw new Error('Cannot reach the server. Check your connection and try again.');
-  }
-  return unwrap(res);
+  return postGatePassAction('Delete', { GatePassId: gatePassId });
 }
