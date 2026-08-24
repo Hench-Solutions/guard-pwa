@@ -1,6 +1,12 @@
 import { useEffect, useState } from 'react';
 import { listGatePasses, deleteGatePass } from '../lib/db';
-import { fetchGatePassList, fetchGatePassPhotos, deleteGatePassRemote, resolvePhotoUrl } from '../lib/api';
+import {
+  fetchGatePassList,
+  fetchGatePassPhotos,
+  deleteGatePassRemote,
+  deleteGatePassPhoto,
+  resolvePhotoUrl,
+} from '../lib/api';
 import ScreenHeader from '../components/ScreenHeader';
 import searchGatePassImg from '../assets/search-gate-pass.png';
 
@@ -26,14 +32,27 @@ function Tracker({ stagesDone }) {
   );
 }
 
+function Lightbox({ url, onClose }) {
+  if (!url) return null;
+  return (
+    <div className="lightbox" onClick={onClose}>
+      <img src={url} alt="Full size" onClick={(e) => e.stopPropagation()} />
+      <button className="lightbox-close" onClick={onClose} aria-label="Close">
+        ✕
+      </button>
+    </div>
+  );
+}
+
 const LOCAL_STAGE_DONE = { queued: 1, failed: 1, syncing: 2 };
 
 export default function ViewGatePass() {
   const [rows, setRows] = useState([]);
   const [query, setQuery] = useState('');
   const [openKey, setOpenKey] = useState(null);
-  const [openPhotos, setOpenPhotos] = useState([]);
+  const [openPhotos, setOpenPhotos] = useState([]); // [{ photoId, url }]
   const [loadError, setLoadError] = useState('');
+  const [lightboxUrl, setLightboxUrl] = useState(null);
 
   async function reload() {
     const local = await listGatePasses();
@@ -58,6 +77,7 @@ export default function ViewGatePass() {
       thumbUrl: resolvePhotoUrl(s.firstPhotoUrl),
       statusLabel: { text: 'Submitted', cls: 'good' },
       stagesDone: 2,
+      editUsed: s.editUsed,
     }));
 
     // Only show local entries that haven't reached the server yet - once
@@ -74,6 +94,7 @@ export default function ViewGatePass() {
         thumbUrl: l.photos[0]?.url || null,
         statusLabel: LOCAL_STATUS_LABEL[l.status] || LOCAL_STATUS_LABEL.queued,
         stagesDone: LOCAL_STAGE_DONE[l.status] || 0,
+        editUsed: false,
       }));
 
     setRows([...pendingRows, ...serverRows].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)));
@@ -118,6 +139,17 @@ export default function ViewGatePass() {
         await deleteGatePass(row.localId);
       }
       setOpenKey(null);
+      reload();
+    } catch (err) {
+      alert(err.message);
+    }
+  }
+
+  async function handleDeletePhoto(row, photo) {
+    if (!window.confirm('Delete this photo? This uses this gate pass\'s one allowed correction.')) return;
+    try {
+      await deleteGatePassPhoto(row.gatePassId, photo.photoId);
+      setOpenPhotos((prev) => prev.filter((p) => p.photoId !== photo.photoId));
       reload();
     } catch (err) {
       alert(err.message);
@@ -169,14 +201,41 @@ export default function ViewGatePass() {
                     <Tracker stagesDone={row.stagesDone} />
                     <div className="thumbrow">
                       {row.source === 'server'
-                        ? openPhotos.map((url, i) => (
-                            <img key={i} src={url} className="thumb-img" alt={`page ${i + 1}`} />
+                        ? openPhotos.map((photo) => (
+                            <div key={photo.photoId} className="thumb-with-remove">
+                              <img
+                                src={photo.url}
+                                className="thumb-img"
+                                alt="Gate pass page"
+                                onClick={() => setLightboxUrl(photo.url)}
+                              />
+                              {!row.editUsed && (
+                                <button
+                                  className="thumb-remove"
+                                  onClick={() => handleDeletePhoto(row, photo)}
+                                  aria-label="Delete this photo"
+                                >
+                                  ✕
+                                </button>
+                              )}
+                            </div>
                           ))
-                        : row.thumbUrl && <img src={row.thumbUrl} className="thumb-img" alt="page 1" />}
+                        : row.thumbUrl && (
+                            <img
+                              src={row.thumbUrl}
+                              className="thumb-img"
+                              alt="page 1"
+                              onClick={() => setLightboxUrl(row.thumbUrl)}
+                            />
+                          )}
                     </div>
-                    <button className="btn ghost small" onClick={() => handleDelete(row)}>
-                      Delete entry (one-time)
-                    </button>
+                    {row.editUsed ? (
+                      <p className="footnote">Correction already used for this entry.</p>
+                    ) : (
+                      <button className="btn ghost small" onClick={() => handleDelete(row)}>
+                        Delete entry (one-time)
+                      </button>
+                    )}
                   </div>
                 )}
               </div>
@@ -184,6 +243,8 @@ export default function ViewGatePass() {
           })}
         </div>
       </div>
+
+      <Lightbox url={lightboxUrl} onClose={() => setLightboxUrl(null)} />
     </div>
   );
 }

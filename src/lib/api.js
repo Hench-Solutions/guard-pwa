@@ -93,8 +93,21 @@ export async function fetchGatePassPhotos(gatePassId) {
     throw new Error('Cannot reach the server. Check your connection and try again.');
   }
   if (res.status === 204) return [];
-  const paths = await unwrap(res);
-  return paths.map(resolvePhotoUrl);
+  const photos = await unwrap(res);
+  return photos.map((p) => ({ photoId: p.photoId, url: resolvePhotoUrl(p.url) }));
+}
+
+export async function deleteGatePassPhoto(gatePassId, photoId) {
+  let res;
+  try {
+    res = await fetch(`${API_BASE}/v1/GatePass/${gatePassId}/photos/${photoId}`, {
+      method: 'DELETE',
+      headers: { ...authHeader() },
+    });
+  } catch {
+    throw new Error('Cannot reach the server. Check your connection and try again.');
+  }
+  return unwrap(res);
 }
 
 export async function deleteGatePassRemote(gatePassId) {
