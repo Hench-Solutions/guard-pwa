@@ -1,4 +1,4 @@
-import { listGatePasses, updateGatePass } from './db';
+import { listGatePasses, updateGatePass, deleteGatePass } from './db';
 import { uploadGatePass } from './api';
 
 // Runs the offline queue. Called on app start, whenever the browser
@@ -18,8 +18,12 @@ export async function runSync() {
     for (const record of pending) {
       await updateGatePass(record.localId, { status: 'syncing' });
       try {
-        const { gatePassNo } = await uploadGatePass(record);
-        await updateGatePass(record.localId, { status: 'synced', gatePassNo });
+        await uploadGatePass(record);
+        // The server is now the only copy that matters - drop the local
+        // record (photos included) instead of keeping it around forever
+        // as dead weight. The View screen already reads synced entries
+        // from the server, not from this local queue.
+        await deleteGatePass(record.localId);
       } catch {
         await updateGatePass(record.localId, { status: 'failed' });
       }
