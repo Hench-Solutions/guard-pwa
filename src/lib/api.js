@@ -1,51 +1,93 @@
-// Everything that eventually talks to the real middleware lives behind
-// this one module. Right now it's mocked locally so the PWA can be built
-// and tested end-to-end before the middleware API exists — swapping a
-// mock function here for a real fetch() is the only change needed later.
-// Nothing outside this file should know or care which one it's talking to.
+// Everything that talks to the real middleware (VimpactCareApi) lives
+// behind this one module. Nothing outside this file should know or care
+// about URLs, headers, or the GenericResponse envelope shape.
 
-const ACCOUNTS_KEY = 'vimpact-gate:provisioned-accounts';
-const GATE_COUNTER_KEY = 'vimpact-gate:mock-counter';
+import { authHeader } from './session';
 
-// Seed accounts stand in for "created by the middleware beforehand."
-// In production these rows don't exist on the device at all — this call
-// becomes a real POST /auth/validate-mobile.
-const SEED_ACCOUNTS = [
-  { mobile: '9800000114', name: 'Ramesh', gate: 'Gate 1' },
-  { mobile: '9800000229', name: 'Suresh', gate: 'Gate 2' },
-];
+const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5280';
 
-function seedAccountsOnce() {
-  if (!localStorage.getItem(ACCOUNTS_KEY)) {
-    localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(SEED_ACCOUNTS));
+async function unwrap(res) {
+  const data = await res.json().catch(() => null);
+  if (!res.ok || !data) {
+    const message = data?.errorObj?.[0]?.errorMessage || 'Something went wrong. Please try again.';
+    throw new Error(message);
   }
+  return data.responseObj;
+}
+
+async function postJson(path, body) {
+  let res;
+  try {
+    res = await fetch(`${API_BASE}${path}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+  } catch {
+    throw new Error('Cannot reach the server. Check your connection and try again.');
+  }
+  return unwrap(res);
 }
 
 export async function validateMobile(mobile) {
-  seedAccountsOnce();
-  const accounts = JSON.parse(localStorage.getItem(ACCOUNTS_KEY));
-  await delay(300);
-  const account = accounts.find((a) => a.mobile === mobile);
-  if (!account) {
-    throw new Error('This mobile number is not registered. Ask your office to add it.');
-  }
-  return account;
+  // -> { guardId, name, gateName, hasPin }
+  return postJson('/v1/Auth/validate-mobile', { mobile });
+}
+
+export async function setPin(mobile, pin) {
+  // -> { token, guardId, name, gateName }
+  return postJson('/v1/Auth/set-pin', { mobile, pin });
+}
+
+export async function verifyPin(mobile, pin) {
+  // -> { token, guardId, name, gateName }
+  return postJson('/v1/Auth/verify-pin', { mobile, pin });
 }
 
 export async function uploadGatePass(record) {
-  // Simulates the real submit-and-get-a-number call. A flaky connection
-  // is the normal case here, not the exception, so failure is expected
-  // and the caller (sync queue) must be able to retry safely.
-  await delay(600 + Math.random() * 900);
-  if (Math.random() < 0.15) {
-    throw new Error('Upload failed, will retry');
+  // record.photos is [{ url, blob }] - blob is the real File captured by
+  // the camera/gallery input, sent as-is; the server assigns the real
+  // Gate Pass No. (ddMMyy + daily counter), we never generate it locally.
+  const form = new FormData();
+  record.photos.forEach((photo, i) => {
+    form.append('photos', photo.blob, `page-${i + 1}.jpg`);
+  });
+
+  let res;
+  try {
+    res = await fetch(`${API_BASE}/v1/GatePass/submit`, {
+      method: 'POST',
+      headers: { ...authHeader() }, // no Content-Type - the browser sets the multipart boundary
+      body: form,
+    });
+  } catch {
+    throw new Error('Cannot reach the server. Check your connection and try again.');
   }
-  const next = Number(localStorage.getItem(GATE_COUNTER_KEY) || '800') + 1;
-  localStorage.setItem(GATE_COUNTER_KEY, String(next));
-  const year = new Date().getFullYear();
-  return { gatePassNo: `GE-${year}-${String(next).padStart(4, '0')}` };
+
+  const result = await unwrap(res);
+  return { gatePassNo: result.gatePassNo };
 }
 
-function delay(ms) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
+export async function fetchGatePassList() {
+  let res;
+  try {
+    res = await fetch(`${API_BASE}/v1/GatePass/list`, { headers: { ...authHeader() } });
+  } catch {
+    throw new Error('Cannot reach the server. Check your connection and try again.');
+  }
+  if (res.status === 204) return [];
+  return unwrap(res);
+}
+
+export async function deleteGatePassRemote(gatePassId) {
+  let res;
+  try {
+    res = await fetch(`${API_BASE}/v1/GatePass/${gatePassId}`, {
+      method: 'DELETE',
+      headers: { ...authHeader() },
+    });
+  } catch {
+    throw new Error('Cannot reach the server. Check your connection and try again.');
+  }
+  return unwrap(res);
 }
