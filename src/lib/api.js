@@ -4,10 +4,10 @@
 
 import { authHeader } from './session';
 
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5280';
+const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
-// Server photo paths come back as "/gatepass/{no}/{file}" (relative to
-// wwwroot) - this is the one place that turns that into a loadable URL.
+// Server photo paths come back as "/gatepass/{no}/{file}" — this is the
+// one place that turns that into a loadable URL.
 export function resolvePhotoUrl(relativePath) {
   return relativePath ? `${API_BASE}${relativePath}` : null;
 }
