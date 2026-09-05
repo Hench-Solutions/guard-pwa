@@ -2,17 +2,32 @@
   max-width: 420px;
   margin: 0 auto;
   min-height: 100vh;
+  min-height: 100dvh;
   background: var(--paper);
   display: flex;
   flex-direction: column;
   border: 4px solid var(--brand-green);
   box-sizing: border-box;
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+@media (max-width: 480px) {
+  .phone-frame {
+    max-width: none;
+    border-width: 0;
+    border-left: none;
+    border-right: none;
+  }
 }
 
 .screen {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
+  min-height: 100dvh;
+  flex: 1;
 }
 
 .app-header {
@@ -26,6 +41,7 @@
   background: linear-gradient(160deg, var(--accent), var(--accent-dark));
   color: #fff;
   padding: 26px 20px 52px;
+  padding-top: max(26px, calc(12px + env(safe-area-inset-top)));
   /* Square bottom edge on purpose: the overlapping card below carries all
      the rounding. A curved band edge under a square card corner is what
      produced the stray orange slivers peeking out at the seam. */
@@ -48,6 +64,14 @@
   opacity: 1;
   letter-spacing: 0.02em;
 }
+@media (max-width: 360px) {
+  .top-band .tagline-oneline {
+    white-space: normal;
+    font-size: 13px;
+    padding: 0 8px;
+  }
+  .brand-logo { width: 150px; height: 150px; }
+}
 
 .login-form { display: flex; flex-direction: column; gap: 14px; }
 .btn-center { align-self: center; padding: 12px 38px; }
@@ -57,7 +81,7 @@
   position: relative;
   background: #101114;
   overflow: hidden;
-  padding-top: 40px;
+  padding-top: max(40px, calc(24px + env(safe-area-inset-top)));
   padding-bottom: 56px;
 }
 .ribbon {
@@ -120,7 +144,7 @@
 }
 .nav-title { flex: 1; text-align: center; font-size: 16px; }
 .nav-btn {
-  width: 38px; height: 38px; border-radius: 50%; border: none;
+  width: 44px; height: 44px; border-radius: 50%; border: none;
   background: var(--card); box-shadow: var(--shadow); font-size: 16px; line-height: 1;
   cursor: pointer; display: flex; align-items: center; justify-content: center;
   color: var(--ink); flex-shrink: 0;
@@ -132,7 +156,7 @@
 
 .app-body {
   flex: 1;
-  padding: 8px 20px 24px;
+  padding: 8px 20px max(24px, calc(16px + env(safe-area-inset-bottom)));
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -183,9 +207,10 @@
 .tile-row { display: flex; gap: 14px; }
 .tile {
   flex: 1; background: var(--card); border-radius: 20px; padding: 20px 14px;
-  box-shadow: var(--shadow); border: none; cursor: pointer;
+  min-height: 120px; box-shadow: var(--shadow); border: none; cursor: pointer;
   display: flex; flex-direction: column; align-items: center; gap: 10px;
   font-family: inherit; color: var(--ink);
+  -webkit-tap-highlight-color: transparent;
 }
 .tile .icon-badge {
   width: 52px; height: 52px; border-radius: 16px; background: var(--brand-green-soft);
@@ -236,13 +261,14 @@
   border: none;
   border-radius: 999px;
   padding: 15px;
+  min-height: 48px;
   font-size: 15px;
   font-weight: 700;
   cursor: pointer;
   font-family: inherit;
 }
-.btn.big { padding: 20px; font-size: 16px; }
-.btn.small { padding: 9px 14px; font-size: 13px; border-radius: 999px; }
+.btn.big { padding: 20px; font-size: 16px; min-height: 56px; }
+.btn.small { padding: 9px 14px; font-size: 13px; border-radius: 999px; min-height: 40px; }
 .btn.primary { background: var(--brand-green); color: #fff; border: 2px solid var(--brand-green-dark); }
 .btn.primary:disabled { opacity: 0.45; cursor: default; }
 .btn.ghost { background: var(--card); border: 2px solid var(--brand-green); color: var(--ink); }
@@ -270,9 +296,11 @@
 .dot.filled { background: var(--brand-green); border-color: var(--brand-green); }
 .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px; }
 .key {
-  padding: 16px 0; border-radius: 14px; border: none;
+  padding: 16px 0; min-height: 52px; border-radius: 14px; border: none;
   background: var(--card); box-shadow: var(--shadow); font-size: 18px; cursor: pointer;
   font-family: inherit; color: var(--ink);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
 }
 .key:active { background: var(--brand-green-soft); }
 
@@ -293,16 +321,30 @@
 .row-actions { display: flex; gap: 10px; }
 .row-actions .btn { flex: 1; }
 
+.sticky-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
+  display: flex;
+  gap: 10px;
+  margin: 0 -20px;
+  padding: 12px 20px max(12px, env(safe-area-inset-bottom));
+  background: linear-gradient(180deg, transparent, var(--paper) 28%);
+}
+.sticky-actions .btn { flex: 1; }
+
 .lightbox {
   position: fixed; inset: 0; background: rgba(0, 0, 0, 0.88);
   display: flex; align-items: center; justify-content: center;
   z-index: 100; padding: 24px;
+  padding-top: max(24px, env(safe-area-inset-top));
 }
 .lightbox img {
   max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 8px;
 }
 .lightbox-close {
-  position: absolute; top: 18px; right: 18px; width: 40px; height: 40px;
+  position: absolute; top: max(12px, env(safe-area-inset-top)); right: 12px;
+  width: 44px; height: 44px;
   border-radius: 50%; border: none; background: rgba(255, 255, 255, 0.15);
   color: #fff; font-size: 18px; cursor: pointer;
 }

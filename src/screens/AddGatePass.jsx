@@ -68,7 +68,7 @@ export default function AddGatePass() {
         </div>
 
         <div className="spacer" />
-        <div className="row-actions">
+        <div className="sticky-actions">
           <button className="btn ghost" onClick={() => fileInputRef.current.click()}>
             Add Another
           </button>

@@ -37,9 +37,12 @@ html, body, #root {
   height: 100%;
   margin: 0;
   background: #dcdedb;
+  overflow-x: hidden;
 }
 
 body {
   font-family: 'Manrope', 'Segoe UI', system-ui, sans-serif;
   color: var(--ink);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
