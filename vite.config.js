@@ -9,7 +9,6 @@ export default defineConfig({
       registerType: 'autoUpdate',
       injectRegister: 'auto',
       includeAssets: [
-        'favicon.svg',
         'vimpact-logo.png',
         'apple-touch-icon.png',
         'robots.txt',

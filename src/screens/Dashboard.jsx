@@ -3,6 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import { countPending } from '../lib/db';
 import { getSession, clearSession } from '../lib/session';
 import dashboardImg from '../assets/dashboard.png';
+import addGatePassTile from '../assets/icons/tile-add-gate-pass.png';
+import viewGatePassTile from '../assets/icons/tile-view-gate-pass.png';
+import { BellIcon } from '../components/Icons';
 
 function ProfileIcon() {
   return (
@@ -51,7 +54,7 @@ export default function Dashboard() {
           </div>
           <div className="greet-actions">
             <div className="bell" title={pending > 0 ? `${pending} waiting to sync` : 'All synced'}>
-              🔔
+              <BellIcon size={18} />
               {pending > 0 && <span className="dot" />}
             </div>
             <button type="button" className="logout-chip" onClick={handleLogout}>
@@ -71,11 +74,15 @@ export default function Dashboard() {
 
         <div className="tile-row">
           <button className="tile tile-blue" onClick={() => navigate('/add')}>
-            <span className="icon-badge">📷</span>
+            <span className="tile-icon">
+              <img src={addGatePassTile} alt="" width={56} height={56} draggable={false} />
+            </span>
             <span className="tile-label">Add Gate Pass</span>
           </button>
           <button className="tile tile-orange" onClick={() => navigate('/list')}>
-            <span className="icon-badge">🗂️</span>
+            <span className="tile-icon">
+              <img src={viewGatePassTile} alt="" width={56} height={56} draggable={false} />
+            </span>
             <span className="tile-label">View Gate Pass</span>
           </button>
         </div>

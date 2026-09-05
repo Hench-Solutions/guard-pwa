@@ -1,8 +1,4 @@
-// The PIN itself is never stored on the device - only the JWT the API
-// issued after verifying it server-side. Every later app open just checks
-// a token exists; the token's own expiry (set server-side) is what
-// eventually forces a real re-login, not any local PIN check.
-
+// Only the JWT is stored; PIN is never kept on device.
 const SESSION_KEY = 'vimpact-gate:session';
 
 export function getSession() {

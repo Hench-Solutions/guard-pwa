@@ -14,8 +14,6 @@ function RequireAuth({ children }) {
 
 export default function App() {
   useEffect(() => {
-    // One background loop for the whole app lifetime — screens never
-    // manage sync themselves, they just read status back from IndexedDB.
     return startSyncLoop();
   }, []);
 

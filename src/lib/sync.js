@@ -1,11 +1,7 @@
 import { listGatePasses, updateGatePass, deleteGatePass } from './db';
 import { uploadGatePass } from './api';
 
-// Runs the offline queue. Called on app start, whenever the browser
-// regains connectivity, and on a slow interval as a fallback in case the
-// 'online' event doesn't fire reliably on the guard's device. The guard
-// never triggers this directly — there is no "retry" button by design,
-// because a gate pass must never depend on someone remembering to press one.
+// Offline queue: on start, online, and a slow interval fallback.
 let syncing = false;
 
 export async function runSync() {
@@ -19,10 +15,7 @@ export async function runSync() {
       await updateGatePass(record.localId, { status: 'syncing' });
       try {
         await uploadGatePass(record);
-        // The server is now the only copy that matters - drop the local
-        // record (photos included) instead of keeping it around forever
-        // as dead weight. The View screen already reads synced entries
-        // from the server, not from this local queue.
+        // Drop local copy once the server has it.
         await deleteGatePass(record.localId);
       } catch {
         await updateGatePass(record.localId, { status: 'failed' });

@@ -1,15 +1,14 @@
-// Everything that talks to the real middleware (VimpactCareApi) lives
-// behind this one module. Nothing outside this file should know or care
-// about URLs, headers, or the GenericResponse envelope shape.
-
 import { authHeader } from './session';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
-// Server photo paths come back as "/gatepass/{no}/{file}" — this is the
-// one place that turns that into a loadable URL.
+/** Server paths are "/gatepass/{no}/{file}"; absolute URLs pass through. */
 export function resolvePhotoUrl(relativePath) {
-  return relativePath ? `${API_BASE}${relativePath}` : null;
+  if (!relativePath) return null;
+  if (/^https?:\/\//i.test(relativePath)) return relativePath;
+  const base = API_BASE.replace(/\/+$/, '');
+  const pathPart = relativePath.startsWith('/') ? relativePath : `/${relativePath}`;
+  return `${base}${pathPart}`;
 }
 
 async function unwrap(res) {
@@ -35,29 +34,22 @@ async function postJson(path, body) {
   return unwrap(res);
 }
 
-// The whole Auth flow is one endpoint on the server too, dispatched by Mode.
 function postAuthAction(mode, fields) {
   return postJson('/v1/Auth', { Mode: mode, ...fields });
 }
 
 export async function validateMobile(mobile) {
-  // -> { guardId, name, gateName, hasPin }
   return postAuthAction('ValidateMobile', { Mobile: mobile });
 }
 
 export async function setPin(mobile, pin) {
-  // -> { token, guardId, name, gateName }
   return postAuthAction('SetPin', { Mobile: mobile, Pin: pin });
 }
 
 export async function verifyPin(mobile, pin) {
-  // -> { token, guardId, name, gateName }
   return postAuthAction('VerifyPin', { Mobile: mobile, Pin: pin });
 }
 
-// The whole write surface (Add/Delete/DeletePhoto) is one endpoint on the
-// server, dispatched by a Mode field - this is the one place that builds
-// that form and posts it, so nothing else needs to know that's how it works.
 async function postGatePassAction(mode, fields = {}) {
   const form = new FormData();
   form.append('Mode', mode);
@@ -70,7 +62,8 @@ async function postGatePassAction(mode, fields = {}) {
   try {
     res = await fetch(`${API_BASE}/v1/GatePass`, {
       method: 'POST',
-      headers: { ...authHeader() }, // no Content-Type - the browser sets the multipart boundary
+      // Omit Content-Type so the browser sets the multipart boundary.
+      headers: { ...authHeader() },
       body: form,
     });
   } catch {
@@ -80,9 +73,7 @@ async function postGatePassAction(mode, fields = {}) {
 }
 
 export async function uploadGatePass(record) {
-  // record.photos is [{ url, blob }] - blob is the real File captured by
-  // the camera/gallery input, sent as-is; the server assigns the real
-  // Gate Pass No. (ddMMyy + daily counter), we never generate it locally.
+  // photos: [{ url, blob }]; Gate Pass No. is assigned server-side.
   const form = new FormData();
   form.append('Mode', 'Add');
   record.photos.forEach((photo, i) => {
@@ -93,7 +84,7 @@ export async function uploadGatePass(record) {
   try {
     res = await fetch(`${API_BASE}/v1/GatePass`, {
       method: 'POST',
-      headers: { ...authHeader() }, // no Content-Type - the browser sets the multipart boundary
+      headers: { ...authHeader() },
       body: form,
     });
   } catch {

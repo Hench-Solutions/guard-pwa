@@ -4,6 +4,7 @@ import { validateMobile, setPin as apiSetPin, verifyPin as apiVerifyPin } from '
 import { startSession } from '../lib/session';
 import factoryImg from '../assets/factory.png';
 import logo from '../assets/vimpact-logo.png';
+import { BackspaceIcon } from '../components/Icons';
 
 export default function Login() {
   const navigate = useNavigate();
@@ -120,7 +121,7 @@ export default function Login() {
 }
 
 function Keypad({ onDigit, onBackspace, disabled }) {
-  const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', '⌫'];
+  const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'back'];
   return (
     <div className="keypad">
       {keys.map((k, i) =>
@@ -132,9 +133,10 @@ function Keypad({ onDigit, onBackspace, disabled }) {
             type="button"
             className="key"
             disabled={disabled}
-            onClick={() => (k === '⌫' ? onBackspace() : onDigit(k))}
+            aria-label={k === 'back' ? 'Delete' : undefined}
+            onClick={() => (k === 'back' ? onBackspace() : onDigit(k))}
           >
-            {k}
+            {k === 'back' ? <BackspaceIcon size={20} /> : k}
           </button>
         )
       )}

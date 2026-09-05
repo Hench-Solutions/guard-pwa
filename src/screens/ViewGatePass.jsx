@@ -9,25 +9,29 @@ import {
 } from '../lib/api';
 import ScreenHeader from '../components/ScreenHeader';
 import searchGatePassImg from '../assets/search-gate-pass.png';
+import { CheckIcon, CloseIcon, CloudIcon, DocumentIcon } from '../components/Icons';
 
-// Local statuses (this device's upload queue, before the server has it).
 const LOCAL_STATUS_LABEL = {
   queued: { text: 'Queued', cls: 'warn' },
   syncing: { text: 'Syncing', cls: 'warn' },
   failed: { text: 'Retrying', cls: 'crit' },
 };
 
-// Stage 1: captured on device. Stage 2: reached the server. Stage 3:
-// matched against BUSY - not built yet, so every server-confirmed entry
-// currently shows 2/3 until the reconciliation engine exists.
+// Stages: 1 device → 2 server → 3 BUSY match (not built; server rows stay at 2/3).
 function Tracker({ stagesDone }) {
   return (
-    <div className="tracker">
-      <span className={`stage ${stagesDone >= 1 ? 'done' : ''}`}>📄</span>
+    <div className="tracker" aria-hidden="true">
+      <span className={`stage ${stagesDone >= 1 ? 'done' : ''}`}>
+        <DocumentIcon size={12} />
+      </span>
       <span className={`bar ${stagesDone >= 2 ? 'done' : ''}`} />
-      <span className={`stage ${stagesDone >= 2 ? 'done' : ''}`}>☁️</span>
+      <span className={`stage ${stagesDone >= 2 ? 'done' : ''}`}>
+        <CloudIcon size={12} />
+      </span>
       <span className={`bar ${stagesDone >= 3 ? 'done' : ''}`} />
-      <span className={`stage ${stagesDone >= 3 ? 'done' : ''}`}>✅</span>
+      <span className={`stage ${stagesDone >= 3 ? 'done' : ''}`}>
+        <CheckIcon size={12} />
+      </span>
     </div>
   );
 }
@@ -71,7 +75,7 @@ function Lightbox({ url, onClose }) {
         />
       )}
       <button className="lightbox-close" onClick={onClose} aria-label="Close">
-        ✕
+        <CloseIcon size={18} />
       </button>
     </div>
   );
@@ -95,8 +99,7 @@ export default function ViewGatePass() {
       server = await fetchGatePassList();
       setLoadError('');
     } catch (err) {
-      // Server list failing shouldn't hide what's already known locally -
-      // the guard still sees their pending uploads even if offline right now.
+      // Keep local pending rows visible if the server list fails.
       setLoadError(err.message);
     }
 
@@ -113,8 +116,7 @@ export default function ViewGatePass() {
       editUsed: s.editUsed,
     }));
 
-    // Only show local entries that haven't reached the server yet - once
-    // synced, the server row above is the same gate pass and takes over.
+    // Hide local rows once synced (server row replaces them).
     const pendingRows = local
       .filter((l) => l.status !== 'synced')
       .map((l) => ({
@@ -247,7 +249,7 @@ export default function ViewGatePass() {
                                 onClick={() => handleDeletePhoto(row, photo)}
                                 aria-label="Delete this photo"
                               >
-                                ✕
+                                <CloseIcon size={12} />
                               </button>
                             </div>
                           ))

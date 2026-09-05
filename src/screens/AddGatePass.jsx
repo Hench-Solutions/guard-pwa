@@ -4,11 +4,10 @@ import { createGatePass } from '../lib/db';
 import { runSync } from '../lib/sync';
 import ScreenHeader from '../components/ScreenHeader';
 import addGatePassImg from '../assets/add-gate-pass.png';
+import { CameraIcon, CheckIcon, GalleryIcon, PlusIcon } from '../components/Icons';
 
 /**
- * Camera permission + live capture helpers.
- * Gallery picks stay on a plain <input type="file"> so iOS/Android
- * photo libraries work without getUserMedia.
+ * Camera permission + live capture. Gallery uses <input type="file"> for iOS/Android libraries.
  */
 async function probeCameraPermission() {
   if (!navigator.mediaDevices?.getUserMedia) {
@@ -51,7 +50,6 @@ export default function AddGatePass() {
 
   useEffect(() => () => cleanupCamera(), [cleanupCamera]);
 
-  // Attach stream once the <video> mounts (it only renders when ready).
   useEffect(() => {
     const video = videoRef.current;
     const stream = streamRef.current;
@@ -60,16 +58,27 @@ export default function AddGatePass() {
     video.play().catch(() => {});
   }, [camStatus]);
 
-  function addFiles(files) {
-    const list = Array.from(files || []).filter((f) => f.type.startsWith('image/'));
+  async function addFiles(files) {
+    // iOS often omits MIME type for HEIC/library picks — still accept those.
+    const list = Array.from(files || []).filter((f) => !f.type || f.type.startsWith('image/'));
     if (!list.length) return;
-    const next = list.map((file) => ({ url: URL.createObjectURL(file), blob: file }));
+    const next = await Promise.all(
+      list.map(async (file) => {
+        // Normalize to a concrete Blob so object URLs stay valid after the
+        // <input> value is cleared (some WebViews invalidate the File handle).
+        const buffer = await file.arrayBuffer();
+        const type = file.type && file.type.startsWith('image/') ? file.type : 'image/jpeg';
+        const blob = new Blob([buffer], { type });
+        return { url: URL.createObjectURL(blob), blob };
+      }),
+    );
     setPhotos((prev) => [...prev, ...next]);
   }
 
   function handleGalleryChange(e) {
-    addFiles(e.target.files);
+    const { files } = e.target;
     e.target.value = '';
+    addFiles(files);
   }
 
   function openPicker() {
@@ -79,7 +88,7 @@ export default function AddGatePass() {
   function openGallery() {
     setPickerOpen(false);
     if (cameraOpen) closeCamera();
-    // Defer so the file picker isn't blocked by overlay teardown on some browsers.
+    // Defer so overlay teardown does not block the file picker.
     requestAnimationFrame(() => galleryInputRef.current?.click());
   }
 
@@ -165,8 +174,7 @@ export default function AddGatePass() {
     setSaving(true);
     try {
       await createGatePass({ photos });
-      // Fire-and-forget: sync runs in the background, the guard doesn't wait on it.
-      runSync();
+      runSync(); // background; do not await
       navigate('/dashboard');
     } finally {
       setSaving(false);
@@ -194,7 +202,15 @@ export default function AddGatePass() {
           <div className="thumbrow">
             {photos.map((p, i) => (
               <div className="thumb-with-remove" key={p.url}>
-                <img src={p.url} className="thumb-img" alt={`page ${i + 1}`} />
+                <img
+                  src={p.url}
+                  className="thumb-img"
+                  alt={`page ${i + 1}`}
+                  onError={(e) => {
+                    e.currentTarget.classList.add('thumb-broken');
+                    e.currentTarget.removeAttribute('src');
+                  }}
+                />
                 <button
                   type="button"
                   className="thumb-remove"
@@ -206,18 +222,36 @@ export default function AddGatePass() {
               </div>
             ))}
             <button type="button" className="thumb-add" onClick={openPicker} aria-label="Add photo">
-              +
+              <PlusIcon size={22} />
             </button>
           </div>
 
           <div className="capture-actions">
-            <button type="button" className="btn ghost capture-choice" onClick={startCamera}>
+            <button type="button" className="btn ghost capture-choice btn-with-icon" onClick={startCamera}>
+              <CameraIcon size={18} />
               Camera
             </button>
-            <button type="button" className="btn ghost capture-choice" onClick={openGallery}>
+            <button type="button" className="btn ghost capture-choice btn-with-icon" onClick={openGallery}>
+              <GalleryIcon size={18} />
               Gallery
             </button>
           </div>
+
+          {photos.length > 0 && (
+            <button
+              type="button"
+              className="btn primary capture-save btn-with-icon"
+              disabled={saving}
+              onClick={handleSave}
+            >
+              {saving ? 'Saving…' : (
+                <>
+                  <CheckIcon size={16} />
+                  Save
+                </>
+              )}
+            </button>
+          )}
 
           <input
             ref={galleryInputRef}
@@ -238,11 +272,16 @@ export default function AddGatePass() {
           </button>
           <button
             type="button"
-            className="btn primary"
+            className="btn primary btn-with-icon"
             disabled={photos.length === 0 || saving}
             onClick={handleSave}
           >
-            {saving ? 'Saving…' : 'Save'}
+            {saving ? 'Saving…' : (
+              <>
+                <CheckIcon size={16} />
+                Save
+              </>
+            )}
           </button>
         </div>
       </div>
@@ -257,10 +296,12 @@ export default function AddGatePass() {
           >
             <h3 id="photo-source-title">Add photo</h3>
             <p className="sheet-sub">Camera for a live shot, or Gallery for photos already on this device.</p>
-            <button type="button" className="btn primary sheet-btn" onClick={startCamera}>
+            <button type="button" className="btn primary sheet-btn btn-with-icon" onClick={startCamera}>
+              <CameraIcon size={18} />
               Use Camera
             </button>
-            <button type="button" className="btn ghost sheet-btn" onClick={openGallery}>
+            <button type="button" className="btn ghost sheet-btn btn-with-icon" onClick={openGallery}>
+              <GalleryIcon size={18} />
               Choose from Gallery
             </button>
             <button type="button" className="btn ghost sheet-btn sheet-cancel" onClick={() => setPickerOpen(false)}>
