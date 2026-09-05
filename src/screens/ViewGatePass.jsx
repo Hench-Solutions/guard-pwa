@@ -33,10 +33,43 @@ function Tracker({ stagesDone }) {
 }
 
 function Lightbox({ url, onClose }) {
+  const [failed, setFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
+
+  useEffect(() => {
+    setFailed(false);
+    setRetry(0);
+  }, [url]);
+
   if (!url) return null;
+
+  const src = retry === 0 ? url : `${url}${url.includes('?') ? '&' : '?'}_r=${retry}`;
+
   return (
     <div className="lightbox" onClick={onClose}>
-      <img src={url} alt="Full size" onClick={(e) => e.stopPropagation()} />
+      {failed ? (
+        <div className="lightbox-empty" onClick={(e) => e.stopPropagation()}>
+          <p>Image unavailable</p>
+          <button
+            type="button"
+            className="btn ghost small"
+            onClick={() => {
+              setFailed(false);
+              setRetry((n) => n + 1);
+            }}
+          >
+            Try again
+          </button>
+        </div>
+      ) : (
+        <img
+          key={retry}
+          src={src}
+          alt="Full size"
+          onClick={(e) => e.stopPropagation()}
+          onError={() => setFailed(true)}
+        />
+      )}
       <button className="lightbox-close" onClick={onClose} aria-label="Close">
         ✕
       </button>
