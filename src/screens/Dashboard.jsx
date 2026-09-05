@@ -30,6 +30,11 @@ export default function Dashboard() {
     };
   }, []);
 
+  function handleLogout() {
+    clearSession();
+    navigate('/login', { replace: true });
+  }
+
   return (
     <div className="screen">
       <div className="top-band top-band-photo">
@@ -44,9 +49,14 @@ export default function Dashboard() {
             <div className="name">{session?.name}</div>
             <span className="greet-underline" />
           </div>
-          <div className="bell">
-            🔔
-            {pending > 0 && <span className="dot" />}
+          <div className="greet-actions">
+            <div className="bell" title={pending > 0 ? `${pending} waiting to sync` : 'All synced'}>
+              🔔
+              {pending > 0 && <span className="dot" />}
+            </div>
+            <button type="button" className="logout-chip" onClick={handleLogout}>
+              Log out
+            </button>
           </div>
         </div>
       </div>
@@ -74,13 +84,7 @@ export default function Dashboard() {
         <p className="footnote">
           {session?.gate}
           {' · '}
-          <button
-            className="linklike"
-            onClick={() => {
-              clearSession();
-              navigate('/login');
-            }}
-          >
+          <button type="button" className="linklike" onClick={handleLogout}>
             Log out
           </button>
         </p>

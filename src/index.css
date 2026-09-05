@@ -29,6 +29,7 @@
   --crit-soft: #d43a2c20;
 
   --shadow: 0 2px 6px rgba(30, 42, 34, 0.06), 0 10px 24px rgba(30, 42, 34, 0.07);
+  --frame-max: 440px;
 }
 
 * { box-sizing: border-box; }
@@ -36,13 +37,23 @@
 html, body, #root {
   height: 100%;
   margin: 0;
-  background: #dcdedb;
   overflow-x: hidden;
 }
 
 body {
   font-family: 'Manrope', 'Segoe UI', system-ui, sans-serif;
   color: var(--ink);
+  background: #d5d8d3;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+}
+
+/* Desktop / tablet: soft stage behind the product frame */
+@media (min-width: 720px) {
+  body {
+    background:
+      radial-gradient(ellipse 70% 55% at 50% -10%, rgba(79, 158, 46, 0.18), transparent 55%),
+      radial-gradient(ellipse 50% 40% at 90% 90%, rgba(36, 38, 43, 0.12), transparent 50%),
+      linear-gradient(165deg, #cfd3ce 0%, #e3e5e1 45%, #d8dbd6 100%);
+  }
 }

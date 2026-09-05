@@ -1,24 +1,73 @@
 .phone-frame {
-  max-width: 420px;
+  width: 100%;
+  max-width: var(--frame-max);
   margin: 0 auto;
   min-height: 100vh;
   min-height: 100dvh;
   background: var(--paper);
   display: flex;
   flex-direction: column;
-  border: 4px solid var(--brand-green);
   box-sizing: border-box;
   padding-left: env(safe-area-inset-left);
   padding-right: env(safe-area-inset-right);
   padding-bottom: env(safe-area-inset-bottom);
+  position: relative;
+  overflow-x: hidden;
 }
 
+/* Narrow phones: edge-to-edge, no chrome */
 @media (max-width: 480px) {
   .phone-frame {
     max-width: none;
-    border-width: 0;
-    border-left: none;
-    border-right: none;
+    border-radius: 0;
+    box-shadow: none;
+    border: none;
+    margin: 0;
+  }
+}
+
+/* Desktop / large tablet: refined product frame, not a cramped phone stub */
+@media (min-width: 720px) {
+  html, body, #root {
+    min-height: 100%;
+  }
+  body {
+    display: flex;
+    flex-direction: column;
+  }
+  #root {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 24px 16px;
+  }
+  .phone-frame {
+    max-width: min(480px, calc(100vw - 48px));
+    min-height: min(900px, calc(100dvh - 48px));
+    height: min(900px, calc(100dvh - 48px));
+    margin: 0 auto;
+    border-radius: 28px;
+    border: 1px solid rgba(36, 38, 43, 0.12);
+    box-shadow:
+      0 0 0 1px rgba(255, 255, 255, 0.35) inset,
+      0 18px 50px rgba(30, 42, 34, 0.16),
+      0 4px 14px rgba(30, 42, 34, 0.08);
+    /* Clip frame chrome only — screen scrolls so header actions (Log out) stay reachable */
+    overflow: hidden;
+  }
+  .screen {
+    min-height: 100%;
+    height: 100%;
+    overflow: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+  }
+}
+
+@media (min-width: 1100px) {
+  .phone-frame {
+    max-width: 520px;
   }
 }
 
@@ -52,7 +101,7 @@
 
 .band-illustration { display: flex; justify-content: center; margin-bottom: 6px; }
 .brand-logo {
-  width: 190px; height: 190px; border-radius: 50%; object-fit: cover;
+  width: min(190px, 46vw); height: min(190px, 46vw); border-radius: 50%; object-fit: cover;
   box-shadow: 0 6px 18px rgba(0,0,0,0.28);
 }
 .top-band .tagline-oneline {
@@ -83,6 +132,7 @@
   overflow: hidden;
   padding-top: max(40px, calc(24px + env(safe-area-inset-top)));
   padding-bottom: 56px;
+  flex-shrink: 0;
 }
 .ribbon {
   position: absolute; left: 0; right: 0; height: 30px; background: var(--good);
@@ -177,12 +227,18 @@
   color: #fff; display: flex; align-items: center; justify-content: center;
   font-weight: 700; font-size: 17px; flex-shrink: 0; border: 1.5px solid rgba(255,255,255,0.4);
 }
-.greet-text { flex: 1; }
+.greet-text { flex: 1; min-width: 0; }
 .greet-text .hello { font-size: 12.5px; color: rgba(255,255,255,0.75); }
-.greet-text .name { font-size: 17px; font-weight: 800; color: var(--brand-green); }
+.greet-text .name {
+  font-size: 17px; font-weight: 800; color: var(--brand-green);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
 .greet-underline {
   display: block; width: 46px; height: 2px; background: var(--brand-green);
   margin-top: 6px; border-radius: 2px;
+}
+.greet-actions {
+  display: flex; align-items: center; gap: 8px; flex-shrink: 0;
 }
 .bell {
   width: 40px; height: 40px; border-radius: 50%; background: rgba(255,255,255,0.18);
@@ -192,6 +248,26 @@
 .bell .dot {
   position: absolute; top: 8px; right: 9px; width: 8px; height: 8px;
   border-radius: 50%; background: #fff; border: 1.5px solid var(--accent);
+}
+.logout-chip {
+  border: 1.5px solid rgba(255, 255, 255, 0.55);
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 8px 12px;
+  min-height: 40px;
+  border-radius: 999px;
+  cursor: pointer;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.logout-chip:hover { background: rgba(255, 255, 255, 0.28); }
+.logout-chip:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+@media (max-width: 360px) {
+  .logout-chip { padding: 8px 10px; font-size: 12px; }
+  .greet-row { gap: 8px; }
 }
 
 /* ---- stat card ---- */
@@ -371,3 +447,98 @@
 .tracker .stage.done { background: var(--brand-green); color: #fff; }
 .tracker .bar { flex: 1; height: 2px; background: var(--line); }
 .tracker .bar.done { background: var(--brand-green); }
+
+/* ---- photo source sheet + camera capture ---- */
+.capture-lead {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--ink-soft);
+  line-height: 1.45;
+}
+.capture-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.capture-choice { min-height: 44px; }
+
+.sheet-overlay {
+  position: fixed; inset: 0; z-index: 80;
+  background: rgba(10, 11, 13, 0.5);
+  display: flex; align-items: flex-end; justify-content: center;
+  padding: 12px;
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
+}
+.sheet {
+  width: 100%; max-width: 440px;
+  background: var(--card);
+  border-radius: 20px 20px 16px 16px;
+  padding: 22px 20px 16px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.25);
+  display: flex; flex-direction: column; gap: 10px;
+}
+.sheet h3 { margin: 0; font-size: 18px; font-weight: 800; }
+.sheet-sub { margin: 0 0 6px; font-size: 13px; color: var(--ink-soft); line-height: 1.45; }
+.sheet-btn { width: 100%; }
+.sheet-cancel { border-color: var(--line); color: var(--ink-soft); }
+
+@media (min-width: 720px) {
+  .sheet-overlay,
+  .camera-overlay {
+    /* Cover the viewport stage, not only the phone frame */
+    position: fixed;
+  }
+  .sheet-overlay {
+    align-items: center;
+    padding: 24px;
+  }
+  .sheet {
+    border-radius: 20px;
+    max-width: 380px;
+  }
+}
+
+.camera-overlay {
+  position: fixed; inset: 0; z-index: 90;
+  background: #0c0d0f;
+  display: flex; flex-direction: column;
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.camera-stage {
+  flex: 1; display: flex; align-items: center; justify-content: center;
+  min-height: 0; position: relative; overflow: hidden;
+}
+.camera-video {
+  width: 100%; height: 100%; object-fit: cover; background: #111;
+}
+.camera-perm {
+  max-width: 340px; margin: 0 auto; padding: 28px 22px; text-align: center;
+  color: #fff; display: flex; flex-direction: column; gap: 12px; align-items: stretch;
+}
+.camera-perm h3 { margin: 0; font-size: 20px; font-weight: 800; }
+.camera-perm p {
+  margin: 0 0 8px; font-size: 14px; line-height: 1.5; color: rgba(255, 255, 255, 0.75);
+}
+.camera-perm .btn.ghost {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.35);
+  color: #fff;
+}
+.camera-toolbar {
+  display: flex; gap: 10px; padding: 14px 16px 18px;
+  background: linear-gradient(180deg, transparent, rgba(0, 0, 0, 0.55));
+}
+.camera-toolbar .btn { flex: 1; }
+.camera-toolbar .btn.ghost {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.35);
+  color: #fff;
+}
+
+@media (min-width: 720px) {
+  .camera-overlay {
+    /* Keep full-viewport capture on desktop — clearer for permission + focus */
+    border-radius: 0;
+  }
+}
