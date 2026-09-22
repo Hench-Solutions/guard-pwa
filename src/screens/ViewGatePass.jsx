@@ -136,6 +136,7 @@ export default function ViewGatePass() {
   }
 
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect
     reload();
     const interval = setInterval(reload, 4000);
     return () => clearInterval(interval);
@@ -274,6 +275,7 @@ export default function ViewGatePass() {
       </div>
 
       <Lightbox url={lightboxUrl} onClose={() => setLightboxUrl(null)} />
+      <Lightbox key={lightboxUrl || 'none'} url={lightboxUrl} onClose={() => setLightboxUrl(null)} />
     </div>
   );
 }

@@ -66,6 +66,9 @@ export default function AddGatePass() {
       list.map(async (file) => {
         // Normalize to a concrete Blob so object URLs stay valid after the
         // <input> value is cleared (some WebViews invalidate the File handle).
+    const next = [];
+    for (const file of list) {
+      try {
         const buffer = await file.arrayBuffer();
         const type = file.type && file.type.startsWith('image/') ? file.type : 'image/jpeg';
         const blob = new Blob([buffer], { type });
@@ -73,12 +76,35 @@ export default function AddGatePass() {
       }),
     );
     setPhotos((prev) => [...prev, ...next]);
+        next.push({ url: URL.createObjectURL(blob), blob });
+      } catch (err) {
+        console.warn('[AddGatePass] arrayBuffer failed, falling back to raw file:', err);
+        try {
+          next.push({ url: URL.createObjectURL(file), blob: file });
+        } catch {
+          /* ignore */
+        }
+      }
+    }
+    if (next.length) {
+      setPhotos((prev) => [...prev, ...next]);
+    }
   }
 
   function handleGalleryChange(e) {
     const { files } = e.target;
     e.target.value = '';
     addFiles(files);
+  async function handleGalleryChange(e) {
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+    try {
+      await addFiles(files);
+    } catch (err) {
+      console.error('[AddGatePass] Error processing gallery files:', err);
+    } finally {
+      e.target.value = '';
+    }
   }
 
   function openPicker() {
@@ -87,6 +113,8 @@ export default function AddGatePass() {
 
   function openGallery() {
     setPickerOpen(false);
+    galleryInputRef.current?.click();
+    if (pickerOpen) setPickerOpen(false);
     if (cameraOpen) closeCamera();
     // Defer so overlay teardown does not block the file picker.
     requestAnimationFrame(() => galleryInputRef.current?.click());
@@ -254,11 +282,21 @@ export default function AddGatePass() {
           )}
 
           <input
+            id="gallery-file-input"
             ref={galleryInputRef}
             type="file"
             accept="image/*"
             multiple
             style={{ display: 'none' }}
+            style={{
+              position: 'fixed',
+              top: '-1000px',
+              left: '-1000px',
+              width: '1px',
+              height: '1px',
+              opacity: 0,
+              pointerEvents: 'none',
+            }}
             onChange={handleGalleryChange}
           />
 
