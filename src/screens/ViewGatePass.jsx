@@ -1,35 +1,40 @@
-import { useEffect, useState } from 'react';
-import { listGatePasses, deleteGatePass } from '../lib/db';
+import { useEffect, useState } from "react";
+import { listGatePasses, deleteGatePass } from "../lib/db";
 import {
   fetchGatePassList,
   fetchGatePassPhotos,
   deleteGatePassRemote,
   deleteGatePassPhoto,
   resolvePhotoUrl,
-} from '../lib/api';
-import ScreenHeader from '../components/ScreenHeader';
-import searchGatePassImg from '../assets/search-gate-pass.png';
-import { CheckIcon, CloseIcon, CloudIcon, DocumentIcon } from '../components/Icons';
+} from "../lib/api";
+import ScreenHeader from "../components/ScreenHeader";
+import searchGatePassImg from "../assets/search-gate-pass.png";
+import {
+  CheckIcon,
+  CloseIcon,
+  CloudIcon,
+  DocumentIcon,
+} from "../components/Icons";
 
 const LOCAL_STATUS_LABEL = {
-  queued: { text: 'Queued', cls: 'warn' },
-  syncing: { text: 'Syncing', cls: 'warn' },
-  failed: { text: 'Retrying', cls: 'crit' },
+  queued: { text: "Queued", cls: "warn" },
+  syncing: { text: "Syncing", cls: "warn" },
+  failed: { text: "Retrying", cls: "crit" },
 };
 
 // Stages: 1 device → 2 server → 3 BUSY match (not built; server rows stay at 2/3).
 function Tracker({ stagesDone }) {
   return (
     <div className="tracker" aria-hidden="true">
-      <span className={`stage ${stagesDone >= 1 ? 'done' : ''}`}>
+      <span className={`stage ${stagesDone >= 1 ? "done" : ""}`}>
         <DocumentIcon size={12} />
       </span>
-      <span className={`bar ${stagesDone >= 2 ? 'done' : ''}`} />
-      <span className={`stage ${stagesDone >= 2 ? 'done' : ''}`}>
+      <span className={`bar ${stagesDone >= 2 ? "done" : ""}`} />
+      <span className={`stage ${stagesDone >= 2 ? "done" : ""}`}>
         <CloudIcon size={12} />
       </span>
-      <span className={`bar ${stagesDone >= 3 ? 'done' : ''}`} />
-      <span className={`stage ${stagesDone >= 3 ? 'done' : ''}`}>
+      <span className={`bar ${stagesDone >= 3 ? "done" : ""}`} />
+      <span className={`stage ${stagesDone >= 3 ? "done" : ""}`}>
         <CheckIcon size={12} />
       </span>
     </div>
@@ -47,7 +52,8 @@ function Lightbox({ url, onClose }) {
 
   if (!url) return null;
 
-  const src = retry === 0 ? url : `${url}${url.includes('?') ? '&' : '?'}_r=${retry}`;
+  const src =
+    retry === 0 ? url : `${url}${url.includes("?") ? "&" : "?"}_r=${retry}`;
 
   return (
     <div className="lightbox" onClick={onClose}>
@@ -85,10 +91,10 @@ const LOCAL_STAGE_DONE = { queued: 1, failed: 1, syncing: 2 };
 
 export default function ViewGatePass() {
   const [rows, setRows] = useState([]);
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState("");
   const [openKey, setOpenKey] = useState(null);
   const [openPhotos, setOpenPhotos] = useState([]); // [{ photoId, url }]
-  const [loadError, setLoadError] = useState('');
+  const [loadError, setLoadError] = useState("");
   const [lightboxUrl, setLightboxUrl] = useState(null);
 
   async function reload() {
@@ -97,7 +103,7 @@ export default function ViewGatePass() {
     let server = [];
     try {
       server = await fetchGatePassList();
-      setLoadError('');
+      setLoadError("");
     } catch (err) {
       // Keep local pending rows visible if the server list fails.
       setLoadError(err.message);
@@ -105,23 +111,23 @@ export default function ViewGatePass() {
 
     const serverRows = server.map((s) => ({
       key: `server-${s.gatePassId}`,
-      source: 'server',
+      source: "server",
       gatePassId: s.gatePassId,
       gatePassNo: s.gatePassNo,
       createdAt: s.createdAt,
       photoCount: s.photoCount,
       thumbUrl: resolvePhotoUrl(s.firstPhotoUrl),
-      statusLabel: { text: 'Submitted', cls: 'good' },
+      statusLabel: { text: "Submitted", cls: "good" },
       stagesDone: 2,
       editUsed: s.editUsed,
     }));
 
     // Hide local rows once synced (server row replaces them).
     const pendingRows = local
-      .filter((l) => l.status !== 'synced')
+      .filter((l) => l.status !== "synced")
       .map((l) => ({
         key: `local-${l.localId}`,
-        source: 'local',
+        source: "local",
         localId: l.localId,
         gatePassNo: l.gatePassNo,
         createdAt: l.createdAt,
@@ -132,7 +138,11 @@ export default function ViewGatePass() {
         editUsed: false,
       }));
 
-    setRows([...pendingRows, ...serverRows].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)));
+    setRows(
+      [...pendingRows, ...serverRows].sort(
+        (a, b) => new Date(b.createdAt) - new Date(a.createdAt),
+      ),
+    );
   }
 
   useEffect(() => {
@@ -145,7 +155,7 @@ export default function ViewGatePass() {
   const filtered = rows.filter((r) => {
     if (!query) return true;
     const q = query.toLowerCase();
-    const idText = (r.gatePassNo || r.localId || '').toLowerCase();
+    const idText = (r.gatePassNo || r.localId || "").toLowerCase();
     const dateText = new Date(r.createdAt).toLocaleDateString().toLowerCase();
     return idText.includes(q) || dateText.includes(q);
   });
@@ -157,7 +167,7 @@ export default function ViewGatePass() {
     }
     setOpenKey(row.key);
     setOpenPhotos([]);
-    if (row.source === 'server') {
+    if (row.source === "server") {
       try {
         setOpenPhotos(await fetchGatePassPhotos(row.gatePassId));
       } catch {
@@ -167,9 +177,9 @@ export default function ViewGatePass() {
   }
 
   async function handleDelete(row) {
-    if (!window.confirm('Delete this gate pass?')) return;
+    if (!window.confirm("Delete this gate pass?")) return;
     try {
-      if (row.source === 'server') {
+      if (row.source === "server") {
         await deleteGatePassRemote(row.gatePassId);
       } else {
         await deleteGatePass(row.localId);
@@ -182,7 +192,7 @@ export default function ViewGatePass() {
   }
 
   async function handleDeletePhoto(row, photo) {
-    if (!window.confirm('Delete this photo?')) return;
+    if (!window.confirm("Delete this photo?")) return;
     try {
       await deleteGatePassPhoto(row.gatePassId, photo.photoId);
       setOpenPhotos((prev) => prev.filter((p) => p.photoId !== photo.photoId));
@@ -195,7 +205,11 @@ export default function ViewGatePass() {
   return (
     <div className="screen">
       <div className="top-band top-band-photo">
-        <img src={searchGatePassImg} className="band-bg" alt="Searching a gate pass by its number on a phone" />
+        <img
+          src={searchGatePassImg}
+          className="band-bg"
+          alt="Searching a gate pass by its number on a phone"
+        />
         <div className="band-scrim" />
         <div className="band-content">
           <ScreenHeader light title="Gate Pass History" />
@@ -209,10 +223,18 @@ export default function ViewGatePass() {
           onChange={(e) => setQuery(e.target.value)}
         />
 
-        {loadError && <p className="error">{loadError} &middot; showing what's on this device.</p>}
+        {loadError && (
+          <p className="error">
+            {loadError} &middot; showing what's on this device.
+          </p>
+        )}
 
         {filtered.length === 0 && (
-          <p className="hint">{rows.length === 0 ? 'No gate passes yet.' : 'No matches for that search.'}</p>
+          <p className="hint">
+            {rows.length === 0
+              ? "No gate passes yet."
+              : "No matches for that search."}
+          </p>
         )}
 
         <div className="list">
@@ -220,25 +242,40 @@ export default function ViewGatePass() {
             const isOpen = openKey === row.key;
             return (
               <div key={row.key} className="row-card-full">
-                <button className="row-card-head" onClick={() => handleToggle(row)}>
-                  {row.thumbUrl && <img src={row.thumbUrl} className="thumb-img small" alt="" />}
+                <button
+                  className="row-card-head"
+                  onClick={() => handleToggle(row)}
+                >
+                  {row.thumbUrl && (
+                    <img
+                      src={row.thumbUrl}
+                      className="thumb-img small"
+                      alt=""
+                    />
+                  )}
                   <div className="rt">
-                    <span className="id">{row.gatePassNo || 'Pending…'}</span>
+                    <span className="id">{row.gatePassNo || "Pending…"}</span>
                     <span className="muted">
-                      {new Date(row.createdAt).toLocaleDateString()} &middot; {row.photoCount} photo
-                      {row.photoCount === 1 ? '' : 's'}
+                      {new Date(row.createdAt).toLocaleDateString()} &middot;{" "}
+                      {row.photoCount} photo
+                      {row.photoCount === 1 ? "" : "s"}
                     </span>
                   </div>
-                  <span className={`badge ${row.statusLabel.cls}`}>{row.statusLabel.text}</span>
+                  <span className={`badge ${row.statusLabel.cls}`}>
+                    {row.statusLabel.text}
+                  </span>
                 </button>
 
                 {isOpen && (
                   <div className="row-card-detail">
                     <Tracker stagesDone={row.stagesDone} />
                     <div className="thumbrow">
-                      {row.source === 'server'
+                      {row.source === "server"
                         ? openPhotos.map((photo) => (
-                            <div key={photo.photoId} className="thumb-with-remove">
+                            <div
+                              key={photo.photoId}
+                              className="thumb-with-remove"
+                            >
                               <img
                                 src={photo.url}
                                 className="thumb-img"
@@ -263,7 +300,10 @@ export default function ViewGatePass() {
                             />
                           )}
                     </div>
-                    <button className="btn ghost small" onClick={() => handleDelete(row)}>
+                    <button
+                      className="btn ghost small"
+                      onClick={() => handleDelete(row)}
+                    >
                       Delete entry
                     </button>
                   </div>
@@ -275,7 +315,11 @@ export default function ViewGatePass() {
       </div>
 
       <Lightbox url={lightboxUrl} onClose={() => setLightboxUrl(null)} />
-      <Lightbox key={lightboxUrl || 'none'} url={lightboxUrl} onClose={() => setLightboxUrl(null)} />
+      <Lightbox
+        key={lightboxUrl || "none"}
+        url={lightboxUrl}
+        onClose={() => setLightboxUrl(null)}
+      />
     </div>
   );
 }
