@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { createGatePass } from "../lib/db";
 import { runSync } from "../lib/sync";
@@ -33,13 +33,92 @@ function stopStream(stream) {
   stream?.getTracks?.().forEach((t) => t.stop());
 }
 
+function isImageFile(file) {
+  if (!file) return false;
+  if (!file.type || file.type.startsWith("image/")) return true;
+  const name = (file.name || "").toLowerCase();
+  return /\.(jpe?g|png|webp|gif|bmp|heic|heif|svg|avif)$/i.test(name);
+}
+
+function getEffectiveMimeType(file) {
+  if (file.type && file.type.startsWith("image/")) return file.type;
+  const name = (file.name || "").toLowerCase();
+  if (name.endsWith(".png")) return "image/png";
+  if (name.endsWith(".webp")) return "image/webp";
+  if (name.endsWith(".gif")) return "image/gif";
+  if (name.endsWith(".heic") || name.endsWith(".heif")) return "image/heic";
+  return "image/jpeg";
+}
+
+function readAsDataURL(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () =>
+      reject(reader.error || new Error("FileReader failed"));
+    reader.readAsDataURL(blob);
+  });
+}
+
+/** Prefer a JPEG data-URL preview browsers can always paint in <img>. */
+async function blobToJpegDataUrl(blob) {
+  if (typeof createImageBitmap === "function") {
+    try {
+      const bitmap = await createImageBitmap(blob);
+      const canvas = document.createElement("canvas");
+      canvas.width = bitmap.width;
+      canvas.height = bitmap.height;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(bitmap, 0, 0);
+      bitmap.close?.();
+      return canvas.toDataURL("image/jpeg", 0.92);
+    } catch {
+      // fall through — HEIC/etc. may not decode here
+    }
+  }
+
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const objectUrl = URL.createObjectURL(blob);
+    img.onload = () => {
+      try {
+        const canvas = document.createElement("canvas");
+        canvas.width = img.naturalWidth || img.width;
+        canvas.height = img.naturalHeight || img.height;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0);
+        resolve(canvas.toDataURL("image/jpeg", 0.92));
+      } catch (err) {
+        reject(err);
+      } finally {
+        URL.revokeObjectURL(objectUrl);
+      }
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      reject(new Error("Image decode failed"));
+    };
+    img.src = objectUrl;
+  });
+}
+
+function photoId() {
+  return `photo-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+}
+
+function revokePreviewUrl(url) {
+  if (url && String(url).startsWith("blob:")) {
+    URL.revokeObjectURL(url);
+  }
+}
+
 export default function AddGatePass() {
   const navigate = useNavigate();
-  const galleryInputRef = useRef(null);
+  const galleryInputId = useId();
   const videoRef = useRef(null);
   const streamRef = useRef(null);
 
-  const [photos, setPhotos] = useState([]); // { url, blob }
+  const [photos, setPhotos] = useState([]); // { id, url, blob }
   const [saving, setSaving] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [cameraOpen, setCameraOpen] = useState(false);
@@ -55,6 +134,15 @@ export default function AddGatePass() {
 
   useEffect(() => () => cleanupCamera(), [cleanupCamera]);
 
+  // Keep a ref so unmount can revoke blob: previews without setState.
+  const photosRef = useRef(photos);
+  photosRef.current = photos;
+  useEffect(() => {
+    return () => {
+      photosRef.current.forEach((p) => revokePreviewUrl(p.url));
+    };
+  }, []);
+
   useEffect(() => {
     const video = videoRef.current;
     const stream = streamRef.current;
@@ -63,23 +151,6 @@ export default function AddGatePass() {
     video.play().catch(() => {});
   }, [camStatus]);
 
-  function isImageFile(file) {
-    if (!file) return false;
-    if (!file.type || file.type.startsWith("image/")) return true;
-    const name = (file.name || "").toLowerCase();
-    return /\.(jpe?g|png|webp|gif|bmp|heic|heif|svg|avif)$/i.test(name);
-  }
-
-  function getEffectiveMimeType(file) {
-    if (file.type && file.type.startsWith("image/")) return file.type;
-    const name = (file.name || "").toLowerCase();
-    if (name.endsWith(".png")) return "image/png";
-    if (name.endsWith(".webp")) return "image/webp";
-    if (name.endsWith(".gif")) return "image/gif";
-    if (name.endsWith(".heic") || name.endsWith(".heif")) return "image/heic";
-    return "image/jpeg";
-  }
-
   async function addFiles(files) {
     const list = Array.from(files || []).filter(isImageFile);
     if (!list.length) return;
@@ -87,29 +158,31 @@ export default function AddGatePass() {
     const next = [];
     for (const file of list) {
       try {
+        // Detach bytes from the <input> File handle first. Clearing the input
+        // after pick invalidates File-backed object URLs on iOS / some WebViews,
+        // and can leave a dead preview on desktop PWAs too.
         const mimeType = getEffectiveMimeType(file);
-        let blob = file;
-        if (!file.type || !file.type.startsWith("image/")) {
-          const buffer = await file.arrayBuffer();
-          blob = new Blob([buffer], { type: mimeType });
+        const buffer = await file.arrayBuffer();
+        const blob = new Blob([buffer], { type: mimeType });
+
+        // Data URLs are self-contained in React state — they cannot be
+        // invalidated by resetting the file input. Prefer a re-encoded JPEG
+        // so HEIC/odd MIME picks still show a thumbnail where the browser
+        // can decode the source bytes.
+        let url;
+        try {
+          url = await blobToJpegDataUrl(blob);
+        } catch {
+          url = await readAsDataURL(blob);
         }
-        const url = URL.createObjectURL(blob);
-        next.push({ url, blob });
+
+        next.push({ id: photoId(), url, blob });
       } catch (err) {
-        console.warn(
-          "[AddGatePass] Direct blob creation failed, falling back:",
+        console.error(
+          "[AddGatePass] Could not read gallery file:",
+          file?.name,
           err,
         );
-        try {
-          const url = URL.createObjectURL(file);
-          next.push({ url, blob: file });
-        } catch (innerErr) {
-          console.error(
-            "[AddGatePass] Could not create URL for file:",
-            file.name,
-            innerErr,
-          );
-        }
       }
     }
 
@@ -119,8 +192,20 @@ export default function AddGatePass() {
   }
 
   async function handleGalleryChange(e) {
+    // Snapshot FileList before any await — do not clear the input until
+    // bytes are copied into detached Blobs / data URLs.
     const files = Array.from(e.target.files || []);
     if (!files.length) return;
+
+    // Close overlays after the pick (label click must not race setState).
+    setPickerOpen(false);
+    if (cameraOpen) {
+      cleanupCamera();
+      setCameraOpen(false);
+      setCamStatus("idle");
+      setCamMessage("");
+    }
+
     try {
       await addFiles(files);
     } catch (err) {
@@ -132,12 +217,6 @@ export default function AddGatePass() {
 
   function openPicker() {
     setPickerOpen(true);
-  }
-
-  function openGallery() {
-    galleryInputRef.current?.click();
-    if (pickerOpen) setPickerOpen(false);
-    if (cameraOpen) closeCamera();
   }
 
   async function startCamera() {
@@ -211,8 +290,9 @@ export default function AddGatePass() {
       canvas.toBlob(resolve, "image/jpeg", 0.92),
     );
     if (!blob) return;
-    const url = URL.createObjectURL(blob);
-    setPhotos((prev) => [...prev, { url, blob }]);
+    // Data URL keeps camera thumbs consistent with gallery (no blob: quirks).
+    const url = canvas.toDataURL("image/jpeg", 0.92);
+    setPhotos((prev) => [...prev, { id: photoId(), url, blob }]);
     closeCamera();
   }
 
@@ -220,7 +300,7 @@ export default function AddGatePass() {
     setPhotos((prev) => {
       const next = [...prev];
       const [removed] = next.splice(index, 1);
-      if (removed?.url) URL.revokeObjectURL(removed.url);
+      revokePreviewUrl(removed?.url);
       return next;
     });
   }
@@ -236,6 +316,17 @@ export default function AddGatePass() {
       setSaving(false);
     }
   }
+
+  const galleryInput = (
+    <input
+      id={galleryInputId}
+      type="file"
+      accept="image/*,.heic,.heif,image/heic,image/heif"
+      multiple
+      className="gallery-file-input"
+      onChange={handleGalleryChange}
+    />
+  );
 
   return (
     <div className="screen">
@@ -267,13 +358,13 @@ export default function AddGatePass() {
 
           <div className="thumbrow">
             {photos.map((p, i) => (
-              <div className="thumb-with-remove" key={p.url}>
+              <div className="thumb-with-remove" key={p.id || p.url}>
                 <img
                   src={p.url}
                   className="thumb-img"
                   alt={`page ${i + 1}`}
                   onError={(e) => {
-                    console.warn("[AddGatePass] Thumb failed to load:", p.url);
+                    console.warn("[AddGatePass] Thumb failed to load");
                     e.currentTarget.classList.add("thumb-broken");
                   }}
                 />
@@ -306,14 +397,15 @@ export default function AddGatePass() {
               <CameraIcon size={18} />
               Camera
             </button>
-            <button
-              type="button"
+            {/* Native <label> activation is more reliable than input.click()
+                after React overlay setState (web + mobile). */}
+            <label
+              htmlFor={galleryInputId}
               className="btn ghost capture-choice btn-with-icon"
-              onClick={openGallery}
             >
               <GalleryIcon size={18} />
               Gallery
-            </button>
+            </label>
           </div>
 
           {photos.length > 0 && (
@@ -334,27 +426,11 @@ export default function AddGatePass() {
             </button>
           )}
 
-          <input
-            id="gallery-file-input"
-            ref={galleryInputRef}
-            type="file"
-            accept="image/*"
-            multiple
-            style={{
-              position: "fixed",
-              top: "-1000px",
-              left: "-1000px",
-              width: "1px",
-              height: "1px",
-              opacity: 0,
-              pointerEvents: "none",
-            }}
-            onChange={handleGalleryChange}
-          />
+          {galleryInput}
 
           {!online && (
             <div className="badge warn">
-              Offline &middot; will queue on save
+              Offline &middot; will sync on save
             </div>
           )}
         </div>
@@ -407,14 +483,13 @@ export default function AddGatePass() {
               <CameraIcon size={18} />
               Use Camera
             </button>
-            <button
-              type="button"
+            <label
+              htmlFor={galleryInputId}
               className="btn ghost sheet-btn btn-with-icon"
-              onClick={openGallery}
             >
               <GalleryIcon size={18} />
               Choose from Gallery
-            </button>
+            </label>
             <button
               type="button"
               className="btn ghost sheet-btn sheet-cancel"
@@ -462,13 +537,13 @@ export default function AddGatePass() {
                     Try again
                   </button>
                 )}
-                <button
-                  type="button"
+                <label
+                  htmlFor={galleryInputId}
                   className="btn ghost"
-                  onClick={openGallery}
+                  style={{ display: "inline-flex" }}
                 >
                   Use Gallery instead
-                </button>
+                </label>
               </div>
             )}
           </div>

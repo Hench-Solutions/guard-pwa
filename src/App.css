@@ -405,6 +405,7 @@
 .thumb-img {
   display: block;
   width: 64px; height: 64px;
+  min-width: 64px; min-height: 64px;
   object-fit: cover;
   border-radius: 14px;
   box-shadow: var(--shadow);
@@ -412,7 +413,7 @@
   background: var(--line);
   color: transparent; /* hide broken-image alt glyph */
 }
-.thumb-img.small { width: 44px; height: 44px; border-radius: 12px; }
+.thumb-img.small { width: 44px; height: 44px; min-width: 44px; min-height: 44px; border-radius: 12px; }
 .thumb-img.thumb-broken {
   background:
     linear-gradient(135deg, var(--line) 25%, transparent 25%) -6px 0 / 12px 12px,
@@ -424,7 +425,7 @@
   width: 64px; height: 64px; border-radius: 14px; border: 1.5px dashed var(--ink-faint);
   background: none; font-size: 24px; color: var(--ink-faint); cursor: pointer;
 }
-.thumb-with-remove { position: relative; flex-shrink: 0; }
+.thumb-with-remove { position: relative; flex-shrink: 0; width: 64px; height: 64px; }
 .thumb-with-remove .thumb-img { display: block; }
 .thumb-remove {
   position: absolute; top: -6px; right: -6px; width: 22px; height: 22px;
@@ -433,6 +434,28 @@
   z-index: 2;
   display: flex; align-items: center; justify-content: center;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+}
+
+/* Visually hidden but still activatable via <label htmlFor> (more reliable
+   than input.click() after overlay setState on web + mobile WebViews). */
+.gallery-file-input {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+label.btn {
+  box-sizing: border-box;
+  text-align: center;
+  user-select: none;
 }
 
 .sticky-actions {
