@@ -60,9 +60,11 @@ export async function deleteGatePass(localIdValue) {
 }
 
 export async function countPending() {
+  // Single read so a record mid-transition (queued → syncing) cannot be
+  // counted twice across separate IndexedDB transactions.
   const db = await getDB();
-  const queued = await db.getAllFromIndex(STORE, 'by-status', 'queued');
-  const failed = await db.getAllFromIndex(STORE, 'by-status', 'failed');
-  const syncing = await db.getAllFromIndex(STORE, 'by-status', 'syncing');
-  return queued.length + failed.length + syncing.length;
+  const all = await db.getAll(STORE);
+  return all.filter(
+    (g) => g.status === 'queued' || g.status === 'failed' || g.status === 'syncing',
+  ).length;
 }

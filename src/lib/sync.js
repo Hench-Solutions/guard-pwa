@@ -1,6 +1,6 @@
 import { listGatePasses, updateGatePass, deleteGatePass } from './db';
 import { AuthError, uploadGatePass } from './api';
-import { isLoggedIn, isSessionTokenFresh } from './session';
+import { expireSession, isLoggedIn, isSessionTokenFresh } from './session';
 
 // Offline queue: on start, online, and a slow interval fallback.
 let syncing = false;
@@ -9,12 +9,22 @@ let authBlocked = false;
 export async function runSync() {
   if (syncing || authBlocked) return;
   if (!navigator.onLine) return;
-  if (!isLoggedIn() || !isSessionTokenFresh()) return;
+  if (!isLoggedIn()) return;
+  // JWT past exp: force login instead of silently skipping forever while
+  // the dashboard still shows "Waiting to sync".
+  if (!isSessionTokenFresh()) {
+    expireSession('Session expired. Please log in again.');
+    return;
+  }
 
   syncing = true;
   try {
     const all = await listGatePasses();
-    const pending = all.filter((g) => g.status === 'queued' || g.status === 'failed');
+    // Include stuck "syncing" (e.g. tab killed mid-upload) so they retry.
+    // Concurrent runSync is blocked by the `syncing` mutex above.
+    const pending = all.filter(
+      (g) => g.status === 'queued' || g.status === 'failed' || g.status === 'syncing',
+    );
     for (const record of pending) {
       await updateGatePass(record.localId, { status: 'syncing' });
       try {

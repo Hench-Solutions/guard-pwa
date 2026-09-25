@@ -135,8 +135,12 @@ export default function ViewGatePass() {
         localId: l.localId,
         gatePassNo: l.gatePassNo,
         createdAt: l.createdAt,
-        photoCount: l.photos.length,
-        thumbUrl: l.photos[0]?.url || null,
+        photoCount: l.photos?.length || 0,
+        photos: (l.photos || []).map((p, i) => ({
+          key: p.id || `local-photo-${i}`,
+          url: p.url || null,
+        })),
+        thumbUrl: l.photos?.[0]?.url || null,
         statusLabel: LOCAL_STATUS_LABEL[l.status] || LOCAL_STATUS_LABEL.queued,
         stagesDone: LOCAL_STAGE_DONE[l.status] || 0,
         editUsed: false,
@@ -174,7 +178,9 @@ export default function ViewGatePass() {
     if (row.source === "server") {
       try {
         setOpenPhotos(await fetchGatePassPhotos(row.gatePassId));
-      } catch {
+      } catch (err) {
+        // AuthError already clears session + routes to login.
+        if (err instanceof AuthError) return;
         setOpenPhotos([]);
       }
     }
@@ -255,6 +261,9 @@ export default function ViewGatePass() {
                       src={row.thumbUrl}
                       className="thumb-img small"
                       alt=""
+                      onError={(e) => {
+                        e.currentTarget.classList.add("thumb-broken");
+                      }}
                     />
                   )}
                   <div className="rt">
@@ -285,6 +294,9 @@ export default function ViewGatePass() {
                                 className="thumb-img"
                                 alt="Gate pass page"
                                 onClick={() => setLightboxUrl(photo.url)}
+                                onError={(e) => {
+                                  e.currentTarget.classList.add("thumb-broken");
+                                }}
                               />
                               <button
                                 className="thumb-remove"
@@ -295,14 +307,20 @@ export default function ViewGatePass() {
                               </button>
                             </div>
                           ))
-                        : row.thumbUrl && (
-                            <img
-                              src={row.thumbUrl}
-                              className="thumb-img"
-                              alt="page 1"
-                              onClick={() => setLightboxUrl(row.thumbUrl)}
-                            />
-                          )}
+                        : (row.photos || [])
+                            .filter((p) => p.url)
+                            .map((photo, i) => (
+                              <img
+                                key={photo.key}
+                                src={photo.url}
+                                className="thumb-img"
+                                alt={`page ${i + 1}`}
+                                onClick={() => setLightboxUrl(photo.url)}
+                                onError={(e) => {
+                                  e.currentTarget.classList.add("thumb-broken");
+                                }}
+                              />
+                            ))}
                     </div>
                     <button
                       className="btn ghost small"
@@ -319,11 +337,6 @@ export default function ViewGatePass() {
       </div>
 
       <Lightbox url={lightboxUrl} onClose={() => setLightboxUrl(null)} />
-      <Lightbox
-        key={lightboxUrl || "none"}
-        url={lightboxUrl}
-        onClose={() => setLightboxUrl(null)}
-      />
     </div>
   );
 }

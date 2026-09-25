@@ -99,55 +99,90 @@ async function postGatePassAction(mode, fields = {}) {
   return unwrap(res);
 }
 
+function canvasToJpegBlob(canvas, quality) {
+  return new Promise((resolve) => {
+    canvas.toBlob((compressed) => resolve(compressed), "image/jpeg", quality);
+  });
+}
+
+function drawScaledToCanvas(source, maxDim) {
+  let width = source.width || source.naturalWidth || 0;
+  let height = source.height || source.naturalHeight || 0;
+  if (!width || !height) return null;
+
+  if (width > height) {
+    if (width > maxDim) {
+      height = Math.round((height * maxDim) / width);
+      width = maxDim;
+    }
+  } else if (height > maxDim) {
+    width = Math.round((width * maxDim) / height);
+    height = maxDim;
+  }
+
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d");
+  ctx.drawImage(source, 0, 0, width, height);
+  return canvas;
+}
+
 /**
  * Resize and compress image using an offscreen canvas to keep uploads lightweight (<500KB)
- * while keeping document text razor sharp.
+ * while keeping document text razor sharp. Always prefers JPEG so HEIC/PNG sources
+ * match the S3 Content-Type and multipart filenames.
  */
 export async function compressImage(blob, maxDim = 1920, quality = 0.85) {
-  if (
-    !blob ||
-    !blob.type ||
-    !blob.type.startsWith("image/") ||
-    blob.type === "image/svg+xml"
-  ) {
+  if (!blob || blob.type === "image/svg+xml") {
+    return blob;
+  }
+
+  // Prefer createImageBitmap — decodes HEIC on Safari where <img> may not.
+  if (typeof createImageBitmap === "function") {
+    try {
+      const bitmap = await createImageBitmap(blob);
+      const alreadySmallJpeg =
+        blob.type === "image/jpeg" &&
+        blob.size < 500 * 1024 &&
+        bitmap.width <= maxDim &&
+        bitmap.height <= maxDim;
+      if (alreadySmallJpeg) {
+        bitmap.close?.();
+        return blob;
+      }
+      const canvas = drawScaledToCanvas(bitmap, maxDim);
+      bitmap.close?.();
+      if (canvas) {
+        const compressed = await canvasToJpegBlob(canvas, quality);
+        if (compressed) return compressed;
+      }
+    } catch {
+      // fall through to <img> path
+    }
+  }
+
+  if (!blob.type || !blob.type.startsWith("image/")) {
     return blob;
   }
 
   return new Promise((resolve) => {
     const img = new Image();
     const url = URL.createObjectURL(blob);
-    img.onload = () => {
+    img.onload = async () => {
       URL.revokeObjectURL(url);
-      let { width, height } = img;
-      if (width <= maxDim && height <= maxDim && blob.size < 500 * 1024) {
+      const alreadySmallJpeg =
+        blob.type === "image/jpeg" &&
+        blob.size < 500 * 1024 &&
+        img.naturalWidth <= maxDim &&
+        img.naturalHeight <= maxDim;
+      if (alreadySmallJpeg) {
         return resolve(blob);
       }
-
-      if (width > height) {
-        if (width > maxDim) {
-          height = Math.round((height * maxDim) / width);
-          width = maxDim;
-        }
-      } else {
-        if (height > maxDim) {
-          width = Math.round((width * maxDim) / height);
-          height = maxDim;
-        }
-      }
-
-      const canvas = document.createElement("canvas");
-      canvas.width = width;
-      canvas.height = height;
-      const ctx = canvas.getContext("2d");
-      ctx.drawImage(img, 0, 0, width, height);
-
-      canvas.toBlob(
-        (compressed) => {
-          resolve(compressed || blob);
-        },
-        "image/jpeg",
-        quality,
-      );
+      const canvas = drawScaledToCanvas(img, maxDim);
+      if (!canvas) return resolve(blob);
+      const compressed = await canvasToJpegBlob(canvas, quality);
+      resolve(compressed || blob);
     };
     img.onerror = () => {
       URL.revokeObjectURL(url);
@@ -169,6 +204,9 @@ export async function uploadGatePass(record) {
   );
 
   // 2. Direct AWS S3 Presigned Upload (bypasses serverless payload limits)
+  // If InitiateUpload already created a server row, never fall back to Mode=Add
+  // — that would create a duplicate gate pass.
+  let initiated = false;
   try {
     const initRes = await fetch(`${API_BASE}/v1/GatePass`, {
       method: "POST",
@@ -188,53 +226,57 @@ export async function uploadGatePass(record) {
 
     if (initRes.ok) {
       const initData = await unwrap(initRes);
+      initiated = true;
       const { gatePassId, gatePassNo, uploadUrls } = initData;
 
-      if (uploadUrls && uploadUrls.length === compressedBlobs.length) {
-        // Upload each photo directly to S3 via PUT
-        await Promise.all(
-          uploadUrls.map(async (item, idx) => {
-            const blob = compressedBlobs[idx];
-            const putRes = await fetch(item.uploadUrl, {
-              method: "PUT",
-              headers: { "Content-Type": "image/jpeg" },
-              body: blob,
-            });
-            if (!putRes.ok) {
-              throw new Error(
-                `Direct S3 upload failed with status ${putRes.status}`,
-              );
-            }
-          }),
-        );
-
-        // Confirm completed upload with server
-        const completeRes = await fetch(`${API_BASE}/v1/GatePass`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            ...authHeader(),
-          },
-          body: JSON.stringify({
-            Mode: "CompleteUpload",
-            GatePassId: gatePassId,
-            Photos: uploadUrls.map((u) => ({ relativePath: u.relativePath })),
-          }),
-        });
-
-        await unwrap(completeRes);
-        return { gatePassNo };
+      if (!uploadUrls || uploadUrls.length !== compressedBlobs.length) {
+        throw new Error("Server returned incomplete upload URLs.");
       }
+
+      // Upload each photo directly to S3 via PUT
+      await Promise.all(
+        uploadUrls.map(async (item, idx) => {
+          const blob = compressedBlobs[idx];
+          const putRes = await fetch(item.uploadUrl, {
+            method: "PUT",
+            headers: { "Content-Type": "image/jpeg" },
+            body: blob,
+          });
+          if (!putRes.ok) {
+            throw new Error(
+              `Direct S3 upload failed with status ${putRes.status}`,
+            );
+          }
+        }),
+      );
+
+      // Confirm completed upload with server
+      const completeRes = await fetch(`${API_BASE}/v1/GatePass`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...authHeader(),
+        },
+        body: JSON.stringify({
+          Mode: "CompleteUpload",
+          GatePassId: gatePassId,
+          Photos: uploadUrls.map((u) => ({ relativePath: u.relativePath })),
+        }),
+      });
+
+      await unwrap(completeRes);
+      return { gatePassNo };
     }
   } catch (err) {
     if (err instanceof AuthError) throw err;
+    if (initiated) throw err;
     console.warn(
-      "[uploadGatePass] Direct S3 upload failed, trying fallback:",
+      "[uploadGatePass] Direct S3 upload unavailable, trying multipart fallback:",
       err?.message,
     );
   }
 
-  // 3. Fallback: multipart POST /v1/GatePass
+  // 3. Fallback: multipart POST /v1/GatePass (only when InitiateUpload is unavailable)
   const form = new FormData();
   form.append("Mode", "Add");
   compressedBlobs.forEach((blob, i) => {
