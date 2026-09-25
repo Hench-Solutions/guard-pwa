@@ -1,18 +1,20 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { validateMobile, setPin as apiSetPin, verifyPin as apiVerifyPin } from '../lib/api';
 import { startSession } from '../lib/session';
+import { resetAuthBlock, runSync } from '../lib/sync';
 import factoryImg from '../assets/factory.png';
 import logo from '../assets/vimpact-logo.png';
 import { BackspaceIcon } from '../components/Icons';
 
 export default function Login() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [step, setStep] = useState('mobile'); // 'mobile' | 'pin'
   const [mobile, setMobile] = useState('');
   const [account, setAccount] = useState(null); // { guardId, name, gateName, hasPin }
   const [pin, setPin] = useState('');
-  const [error, setError] = useState('');
+  const [error, setError] = useState(location.state?.notice || '');
   const [checking, setChecking] = useState(false);
   const [submittingPin, setSubmittingPin] = useState(false);
 
@@ -52,6 +54,8 @@ export default function Login() {
           name: result.name,
           gate: result.gateName,
         });
+        resetAuthBlock();
+        runSync();
         navigate('/dashboard');
       } catch (err) {
         setError(err.message);

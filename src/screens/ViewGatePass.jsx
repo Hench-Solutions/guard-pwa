@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { listGatePasses, deleteGatePass } from "../lib/db";
 import {
+  AuthError,
   fetchGatePassList,
   fetchGatePassPhotos,
   deleteGatePassRemote,
@@ -20,6 +21,7 @@ const LOCAL_STATUS_LABEL = {
   queued: { text: "Queued", cls: "warn" },
   syncing: { text: "Syncing", cls: "warn" },
   failed: { text: "Retrying", cls: "crit" },
+  // Auth failures stay queued until re-login (see sync.js).
 };
 
 // Stages: 1 device → 2 server → 3 BUSY match (not built; server rows stay at 2/3).
@@ -105,6 +107,8 @@ export default function ViewGatePass() {
       server = await fetchGatePassList();
       setLoadError("");
     } catch (err) {
+      // AuthError already clears session + routes to login.
+      if (err instanceof AuthError) return;
       // Keep local pending rows visible if the server list fails.
       setLoadError(err.message);
     }

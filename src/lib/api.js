@@ -1,6 +1,13 @@
-import { authHeader } from "./session";
+import { authHeader, expireSession } from "./session";
 
 const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:8000";
+
+export class AuthError extends Error {
+  constructor(message = "Session expired. Please log in again.") {
+    super(message);
+    this.name = "AuthError";
+  }
+}
 
 /** Server paths are "/gatepass/{no}/{file}"; absolute URLs pass through. */
 export function resolvePhotoUrl(relativePath) {
@@ -13,12 +20,24 @@ export function resolvePhotoUrl(relativePath) {
   return `${base}${pathPart}`;
 }
 
+function handleUnauthorized(message) {
+  const msg =
+    message || "Session expired. Please log in again.";
+  expireSession(msg);
+  throw new AuthError(msg);
+}
+
 async function unwrap(res) {
   const data = await res.json().catch(() => null);
+  const message =
+    data?.errorObj?.[0]?.errorMessage ||
+    "Something went wrong. Please try again.";
+
+  if (res.status === 401) {
+    handleUnauthorized(message);
+  }
+
   if (!res.ok || !data) {
-    const message =
-      data?.errorObj?.[0]?.errorMessage ||
-      "Something went wrong. Please try again.";
     throw new Error(message);
   }
   return data.responseObj;
@@ -163,6 +182,10 @@ export async function uploadGatePass(record) {
       }),
     });
 
+    if (initRes.status === 401) {
+      await unwrap(initRes);
+    }
+
     if (initRes.ok) {
       const initData = await unwrap(initRes);
       const { gatePassId, gatePassNo, uploadUrls } = initData;
@@ -204,6 +227,7 @@ export async function uploadGatePass(record) {
       }
     }
   } catch (err) {
+    if (err instanceof AuthError) throw err;
     console.warn(
       "[uploadGatePass] Direct S3 upload failed, trying fallback:",
       err?.message,
