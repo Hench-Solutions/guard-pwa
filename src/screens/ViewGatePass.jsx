@@ -1,14 +1,5 @@
 import { useEffect, useState } from "react";
-import { listGatePasses, deleteGatePass } from "../lib/db";
-import {
-  AuthError,
-  fetchGatePassList,
-  fetchGatePassPhotos,
-  deleteGatePassRemote,
-  deleteGatePassPhoto,
-  resolvePhotoUrl,
-} from "../lib/api";
-import ScreenHeader from "../components/ScreenHeader";
+
 import searchGatePassImg from "../assets/search-gate-pass.png";
 import {
   CheckIcon,
@@ -16,6 +7,16 @@ import {
   CloudIcon,
   DocumentIcon,
 } from "../components/Icons";
+import ScreenHeader from "../components/ScreenHeader";
+import {
+  AuthError,
+  deleteGatePassPhoto,
+  deleteGatePassRemote,
+  fetchGatePassList,
+  fetchGatePassPhotos,
+  resolvePhotoUrl,
+} from "../lib/api";
+import { deleteGatePass, listGatePasses } from "../lib/db";
 
 const LOCAL_STATUS_LABEL = {
   queued: { text: "Queued", cls: "warn" },
@@ -59,7 +60,7 @@ function Lightbox({ url, onClose }) {
 
   return (
     <div className="lightbox" onClick={onClose}>
-      {failed ? (
+      {failed ?
         <div className="lightbox-empty" onClick={(e) => e.stopPropagation()}>
           <p>Image unavailable</p>
           <button
@@ -73,15 +74,14 @@ function Lightbox({ url, onClose }) {
             Try again
           </button>
         </div>
-      ) : (
-        <img
+      : <img
           key={retry}
           src={src}
           alt="Full size"
           onClick={(e) => e.stopPropagation()}
           onError={() => setFailed(true)}
         />
-      )}
+      }
       <button className="lightbox-close" onClick={onClose} aria-label="Close">
         <CloseIcon size={18} />
       </button>
@@ -154,7 +154,6 @@ export default function ViewGatePass() {
   }
 
   useEffect(() => {
-    // oxlint-disable-next-line react/set-state-in-effect
     reload();
     const interval = setInterval(reload, 4000);
     return () => clearInterval(interval);
@@ -241,9 +240,9 @@ export default function ViewGatePass() {
 
         {filtered.length === 0 && (
           <p className="hint">
-            {rows.length === 0
-              ? "No gate passes yet."
-              : "No matches for that search."}
+            {rows.length === 0 ?
+              "No gate passes yet."
+            : "No matches for that search."}
           </p>
         )}
 
@@ -283,44 +282,45 @@ export default function ViewGatePass() {
                   <div className="row-card-detail">
                     <Tracker stagesDone={row.stagesDone} />
                     <div className="thumbrow">
-                      {row.source === "server"
-                        ? openPhotos.map((photo) => (
-                            <div
-                              key={photo.photoId}
-                              className="thumb-with-remove"
+                      {row.source === "server" ?
+                        openPhotos.map((photo) => (
+                          <div
+                            key={photo.photoId}
+                            className="thumb-with-remove"
+                          >
+                            <img
+                              src={photo.url}
+                              className="thumb-img"
+                              alt="Gate pass page"
+                              onClick={() => setLightboxUrl(photo.url)}
+                              onError={(e) => {
+                                e.currentTarget.classList.add("thumb-broken");
+                              }}
+                            />
+                            <button
+                              className="thumb-remove"
+                              onClick={() => handleDeletePhoto(row, photo)}
+                              aria-label="Delete this photo"
                             >
-                              <img
-                                src={photo.url}
-                                className="thumb-img"
-                                alt="Gate pass page"
-                                onClick={() => setLightboxUrl(photo.url)}
-                                onError={(e) => {
-                                  e.currentTarget.classList.add("thumb-broken");
-                                }}
-                              />
-                              <button
-                                className="thumb-remove"
-                                onClick={() => handleDeletePhoto(row, photo)}
-                                aria-label="Delete this photo"
-                              >
-                                <CloseIcon size={12} />
-                              </button>
-                            </div>
+                              <CloseIcon size={12} />
+                            </button>
+                          </div>
+                        ))
+                      : (row.photos || [])
+                          .filter((p) => p.url)
+                          .map((photo, i) => (
+                            <img
+                              key={photo.key}
+                              src={photo.url}
+                              className="thumb-img"
+                              alt={`page ${i + 1}`}
+                              onClick={() => setLightboxUrl(photo.url)}
+                              onError={(e) => {
+                                e.currentTarget.classList.add("thumb-broken");
+                              }}
+                            />
                           ))
-                        : (row.photos || [])
-                            .filter((p) => p.url)
-                            .map((photo, i) => (
-                              <img
-                                key={photo.key}
-                                src={photo.url}
-                                className="thumb-img"
-                                alt={`page ${i + 1}`}
-                                onClick={() => setLightboxUrl(photo.url)}
-                                onError={(e) => {
-                                  e.currentTarget.classList.add("thumb-broken");
-                                }}
-                              />
-                            ))}
+                      }
                     </div>
                     <button
                       className="btn ghost small"

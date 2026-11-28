@@ -1,6 +1,6 @@
-import { listGatePasses, updateGatePass, deleteGatePass } from './db';
-import { AuthError, uploadGatePass } from './api';
-import { expireSession, isLoggedIn, isSessionTokenFresh } from './session';
+import { AuthError, uploadGatePass } from "./api";
+import { deleteGatePass, listGatePasses, updateGatePass } from "./db";
+import { expireSession, isLoggedIn, isSessionTokenFresh } from "./session";
 
 // Offline queue: on start, online, and a slow interval fallback.
 let syncing = false;
@@ -13,7 +13,7 @@ export async function runSync() {
   // JWT past exp: force login instead of silently skipping forever while
   // the dashboard still shows "Waiting to sync".
   if (!isSessionTokenFresh()) {
-    expireSession('Session expired. Please log in again.');
+    expireSession("Session expired. Please log in again.");
     return;
   }
 
@@ -23,10 +23,13 @@ export async function runSync() {
     // Include stuck "syncing" (e.g. tab killed mid-upload) so they retry.
     // Concurrent runSync is blocked by the `syncing` mutex above.
     const pending = all.filter(
-      (g) => g.status === 'queued' || g.status === 'failed' || g.status === 'syncing',
+      (g) =>
+        g.status === "queued" ||
+        g.status === "failed" ||
+        g.status === "syncing",
     );
     for (const record of pending) {
-      await updateGatePass(record.localId, { status: 'syncing' });
+      await updateGatePass(record.localId, { status: "syncing" });
       try {
         await uploadGatePass(record);
         // Drop local copy once the server has it.
@@ -34,11 +37,11 @@ export async function runSync() {
       } catch (err) {
         if (err instanceof AuthError) {
           // Leave as queued — will sync after re-login. Do not spin "Retrying".
-          await updateGatePass(record.localId, { status: 'queued' });
+          await updateGatePass(record.localId, { status: "queued" });
           authBlocked = true;
           return;
         }
-        await updateGatePass(record.localId, { status: 'failed' });
+        await updateGatePass(record.localId, { status: "failed" });
       }
     }
   } finally {
@@ -53,10 +56,10 @@ export function resetAuthBlock() {
 
 export function startSyncLoop() {
   runSync();
-  window.addEventListener('online', runSync);
+  window.addEventListener("online", runSync);
   const interval = setInterval(runSync, 20000);
   return () => {
-    window.removeEventListener('online', runSync);
+    window.removeEventListener("online", runSync);
     clearInterval(interval);
   };
 }

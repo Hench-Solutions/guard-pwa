@@ -1,8 +1,8 @@
-import { openDB } from 'idb';
+import { openDB } from "idb";
 
-const DB_NAME = 'vimpact-gate';
+const DB_NAME = "vimpact-gate";
 const DB_VERSION = 1;
-const STORE = 'gatepasses';
+const STORE = "gatepasses";
 
 let dbPromise;
 
@@ -10,9 +10,9 @@ function getDB() {
   if (!dbPromise) {
     dbPromise = openDB(DB_NAME, DB_VERSION, {
       upgrade(db) {
-        const store = db.createObjectStore(STORE, { keyPath: 'localId' });
-        store.createIndex('by-status', 'status');
-        store.createIndex('by-createdAt', 'createdAt');
+        const store = db.createObjectStore(STORE, { keyPath: "localId" });
+        store.createIndex("by-status", "status");
+        store.createIndex("by-createdAt", "createdAt");
       },
     });
   }
@@ -30,8 +30,8 @@ export async function createGatePass({ photos, vendorHint }) {
     localId: localId(),
     gatePassNo: null,
     photos,
-    vendorHint: vendorHint || '',
-    status: 'queued',
+    vendorHint: vendorHint || "",
+    status: "queued",
     createdAt: new Date().toISOString(),
     editUsed: false,
   };
@@ -41,14 +41,14 @@ export async function createGatePass({ photos, vendorHint }) {
 
 export async function listGatePasses() {
   const db = await getDB();
-  const all = await db.getAllFromIndex(STORE, 'by-createdAt');
+  const all = await db.getAllFromIndex(STORE, "by-createdAt");
   return all.reverse();
 }
 
 export async function updateGatePass(localIdValue, patch) {
   const db = await getDB();
   const existing = await db.get(STORE, localIdValue);
-  if (!existing) throw new Error('Gate pass not found');
+  if (!existing) throw new Error("Gate pass not found");
   const updated = { ...existing, ...patch };
   await db.put(STORE, updated);
   return updated;
@@ -65,6 +65,7 @@ export async function countPending() {
   const db = await getDB();
   const all = await db.getAll(STORE);
   return all.filter(
-    (g) => g.status === 'queued' || g.status === 'failed' || g.status === 'syncing',
+    (g) =>
+      g.status === "queued" || g.status === "failed" || g.status === "syncing",
   ).length;
 }

@@ -14,15 +14,13 @@ export function resolvePhotoUrl(relativePath) {
   if (!relativePath) return null;
   if (/^https?:\/\//i.test(relativePath)) return relativePath;
   const base = API_BASE.replace(/\/+$/, "");
-  const pathPart = relativePath.startsWith("/")
-    ? relativePath
-    : `/${relativePath}`;
+  const pathPart =
+    relativePath.startsWith("/") ? relativePath : `/${relativePath}`;
   return `${base}${pathPart}`;
 }
 
 function handleUnauthorized(message) {
-  const msg =
-    message || "Session expired. Please log in again.";
+  const msg = message || "Session expired. Please log in again.";
   expireSession(msg);
   throw new AuthError(msg);
 }

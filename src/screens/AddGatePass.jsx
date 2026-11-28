@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
+
 import { useNavigate } from "react-router-dom";
-import { createGatePass } from "../lib/db";
-import { runSync } from "../lib/sync";
-import ScreenHeader from "../components/ScreenHeader";
+
 import addGatePassImg from "../assets/add-gate-pass.png";
 import {
   CameraIcon,
@@ -10,6 +9,9 @@ import {
   GalleryIcon,
   PlusIcon,
 } from "../components/Icons";
+import ScreenHeader from "../components/ScreenHeader";
+import { createGatePass } from "../lib/db";
+import { runSync } from "../lib/sync";
 
 /**
  * Camera permission + live capture. Gallery uses <input type="file"> for iOS/Android libraries.
@@ -301,9 +303,9 @@ export default function AddGatePass() {
         err?.name === "PermissionDeniedError";
       setCamStatus(denied ? "denied" : "error");
       setCamMessage(
-        denied
-          ? "Camera permission was denied. Allow access in settings, or pick a photo from Gallery."
-          : "Could not start the camera. Check that no other app is using it, then try again — or use Gallery.",
+        denied ?
+          "Camera permission was denied. Allow access in settings, or pick a photo from Gallery."
+        : "Could not start the camera. Check that no other app is using it, then try again — or use Gallery.",
       );
     }
   }
@@ -461,9 +463,7 @@ export default function AddGatePass() {
           {galleryInput}
 
           {!online && (
-            <div className="badge warn">
-              Offline &middot; will sync on save
-            </div>
+            <div className="badge warn">Offline &middot; will sync on save</div>
           )}
         </div>
 
@@ -478,14 +478,13 @@ export default function AddGatePass() {
             disabled={photos.length === 0 || saving}
             onClick={handleSave}
           >
-            {saving ? (
+            {saving ?
               "Saving…"
-            ) : (
-              <>
+            : <>
                 <CheckIcon size={16} />
                 Save
               </>
-            )}
+            }
           </button>
         </div>
       </div>
@@ -540,7 +539,7 @@ export default function AddGatePass() {
           aria-label="Camera capture"
         >
           <div className="camera-stage">
-            {camStatus === "ready" ? (
+            {camStatus === "ready" ?
               <video
                 ref={videoRef}
                 className="camera-video"
@@ -548,16 +547,15 @@ export default function AddGatePass() {
                 muted
                 autoPlay
               />
-            ) : (
-              <div className="camera-perm">
+            : <div className="camera-perm">
                 <h3>
-                  {camStatus === "denied"
-                    ? "Camera blocked"
-                    : camStatus === "unsupported"
-                      ? "Camera unavailable"
-                      : camStatus === "error"
-                        ? "Camera error"
-                        : "Camera access"}
+                  {camStatus === "denied" ?
+                    "Camera blocked"
+                  : camStatus === "unsupported" ?
+                    "Camera unavailable"
+                  : camStatus === "error" ?
+                    "Camera error"
+                  : "Camera access"}
                 </h3>
                 <p>{camMessage}</p>
                 {(camStatus === "denied" || camStatus === "error") && (
@@ -577,7 +575,7 @@ export default function AddGatePass() {
                   Use Gallery instead
                 </label>
               </div>
-            )}
+            }
           </div>
           <div className="camera-toolbar">
             <button type="button" className="btn ghost" onClick={closeCamera}>

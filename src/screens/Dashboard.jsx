@@ -1,15 +1,23 @@
-import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { countPending } from '../lib/db';
-import { getSession, clearSession } from '../lib/session';
-import dashboardImg from '../assets/dashboard.png';
-import addGatePassTile from '../assets/icons/tile-add-gate-pass.png';
-import viewGatePassTile from '../assets/icons/tile-view-gate-pass.png';
-import { BellIcon } from '../components/Icons';
+import { useEffect, useState } from "react";
+
+import { useNavigate } from "react-router-dom";
+
+import dashboardImg from "../assets/dashboard.png";
+import addGatePassTile from "../assets/icons/tile-add-gate-pass.png";
+import viewGatePassTile from "../assets/icons/tile-view-gate-pass.png";
+import { BellIcon } from "../components/Icons";
+import { countPending } from "../lib/db";
+import { clearSession, getSession } from "../lib/session";
 
 function ProfileIcon() {
   return (
-    <svg viewBox="0 0 40 40" width="26" height="26" role="img" aria-label="Profile">
+    <svg
+      viewBox="0 0 40 40"
+      width="26"
+      height="26"
+      role="img"
+      aria-label="Profile"
+    >
       <circle cx="20" cy="14" r="7" fill="#fff" opacity="0.9" />
       <path d="M6 35c1.5-9 8-13 14-13s12.5 4 14 13" fill="#fff" opacity="0.9" />
     </svg>
@@ -35,13 +43,17 @@ export default function Dashboard() {
 
   function handleLogout() {
     clearSession();
-    navigate('/login', { replace: true });
+    navigate("/login", { replace: true });
   }
 
   return (
     <div className="screen">
       <div className="top-band top-band-photo">
-        <img src={dashboardImg} className="band-bg" alt="Vimpact Care Gate Pass app preview" />
+        <img
+          src={dashboardImg}
+          className="band-bg"
+          alt="Vimpact Care Gate Pass app preview"
+        />
         <div className="band-scrim" />
         <div className="greet-row band-content">
           <div className="avatar">
@@ -53,11 +65,18 @@ export default function Dashboard() {
             <span className="greet-underline" />
           </div>
           <div className="greet-actions">
-            <div className="bell" title={pending > 0 ? `${pending} waiting to sync` : 'All synced'}>
+            <div
+              className="bell"
+              title={pending > 0 ? `${pending} waiting to sync` : "All synced"}
+            >
               <BellIcon size={18} />
               {pending > 0 && <span className="dot" />}
             </div>
-            <button type="button" className="logout-chip" onClick={handleLogout}>
+            <button
+              type="button"
+              className="logout-chip"
+              onClick={handleLogout}
+            >
               Log out
             </button>
           </div>
@@ -68,20 +87,37 @@ export default function Dashboard() {
           <span className="label">Waiting to sync</span>
           <span className="value">{pending}</span>
           <span className="sub">
-            {pending > 0 ? 'Uploading in the background — no action needed' : 'All caught up'}
+            {pending > 0 ?
+              "Uploading in the background — no action needed"
+            : "All caught up"}
           </span>
         </div>
 
         <div className="tile-row">
-          <button className="tile tile-blue" onClick={() => navigate('/add')}>
+          <button className="tile tile-blue" onClick={() => navigate("/add")}>
             <span className="tile-icon">
-              <img src={addGatePassTile} alt="" width={56} height={56} draggable={false} />
+              <img
+                src={addGatePassTile}
+                alt=""
+                width={56}
+                height={56}
+                draggable={false}
+              />
             </span>
             <span className="tile-label">Add Gate Pass</span>
           </button>
-          <button className="tile tile-orange" onClick={() => navigate('/list')}>
+          <button
+            className="tile tile-orange"
+            onClick={() => navigate("/list")}
+          >
             <span className="tile-icon">
-              <img src={viewGatePassTile} alt="" width={56} height={56} draggable={false} />
+              <img
+                src={viewGatePassTile}
+                alt=""
+                width={56}
+                height={56}
+                draggable={false}
+              />
             </span>
             <span className="tile-label">View Gate Pass</span>
           </button>
@@ -90,7 +126,7 @@ export default function Dashboard() {
         <div className="spacer" />
         <p className="footnote">
           {session?.gate}
-          {' · '}
+          {" · "}
           <button type="button" className="linklike" onClick={handleLogout}>
             Log out
           </button>
