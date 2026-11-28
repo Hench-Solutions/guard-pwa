@@ -3,14 +3,14 @@
 function Icon({ size = 18, className, children, title, decorative = true }) {
   return (
     <svg
-      className={className ? `icon ${className}` : 'icon'}
+      className={className ? `icon ${className}` : "icon"}
       width={size}
       height={size}
       viewBox="0 0 24 24"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       aria-hidden={decorative ? true : undefined}
-      role={decorative ? undefined : 'img'}
+      role={decorative ? undefined : "img"}
       aria-label={!decorative && title ? title : undefined}
     >
       {children}
@@ -19,10 +19,10 @@ function Icon({ size = 18, className, children, title, decorative = true }) {
 }
 
 const stroke = {
-  stroke: 'currentColor',
+  stroke: "currentColor",
   strokeWidth: 1.75,
-  strokeLinecap: 'round',
-  strokeLinejoin: 'round',
+  strokeLinecap: "round",
+  strokeLinejoin: "round",
 };
 
 export function BellIcon(props) {
@@ -72,11 +72,23 @@ export function FolderIcon(props) {
 export function GalleryIcon(props) {
   return (
     <Icon {...props}>
-      <rect x="3.5" y="5" width="17" height="14" rx="2" fill="currentColor" opacity="0.14" />
+      <rect
+        x="3.5"
+        y="5"
+        width="17"
+        height="14"
+        rx="2"
+        fill="currentColor"
+        opacity="0.14"
+      />
       <rect x="3.5" y="5" width="17" height="14" rx="2" {...stroke} />
       <circle cx="9" cy="10.5" r="1.75" fill="currentColor" opacity="0.35" />
       <circle cx="9" cy="10.5" r="1.75" {...stroke} />
-      <path d="M3.5 16.5l4.5-4 3.5 3 2.5-2 6.5 5.5" fill="currentColor" opacity="0.2" />
+      <path
+        d="M3.5 16.5l4.5-4 3.5 3 2.5-2 6.5 5.5"
+        fill="currentColor"
+        opacity="0.2"
+      />
       <path d="M3.5 16.5l4.5-4 3.5 3 2.5-2 6.5 5.5" {...stroke} />
     </Icon>
   );
@@ -85,7 +97,10 @@ export function GalleryIcon(props) {
 export function DocumentIcon(props) {
   return (
     <Icon {...props}>
-      <path d="M8 3.5h6.5L19 8v12.5a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1z" {...stroke} />
+      <path
+        d="M8 3.5h6.5L19 8v12.5a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1z"
+        {...stroke}
+      />
       <path d="M14.5 3.5V8H19" {...stroke} />
     </Icon>
   );
@@ -94,7 +109,10 @@ export function DocumentIcon(props) {
 export function CloudIcon(props) {
   return (
     <Icon {...props}>
-      <path d="M7.5 18h9.2a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 7.2 8.4 3.8 3.8 0 0 0 7.5 18z" {...stroke} />
+      <path
+        d="M7.5 18h9.2a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 7.2 8.4 3.8 3.8 0 0 0 7.5 18z"
+        {...stroke}
+      />
     </Icon>
   );
 }
@@ -119,7 +137,10 @@ export function CloseIcon(props) {
 export function BackspaceIcon(props) {
   return (
     <Icon {...props}>
-      <path d="M9.5 6H20a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 20 18H9.5L4 12.2 9.5 6z" {...stroke} />
+      <path
+        d="M9.5 6H20a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 20 18H9.5L4 12.2 9.5 6z"
+        {...stroke}
+      />
       <path d="M12 10l5 5M17 10l-5 5" {...stroke} />
     </Icon>
   );
