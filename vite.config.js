@@ -8,7 +8,7 @@ export default defineConfig({
     VitePWA({
       registerType: "autoUpdate",
       injectRegister: "auto",
-      includeAssets: ["vimpact-logo.png", "apple-touch-icon.png", "robots.txt"],
+      includeAssets: ["apple-touch-icon.png", "robots.txt"],
       manifest: {
         id: "/",
         name: "Vimpact Gate",
@@ -49,14 +49,6 @@ export default defineConfig({
         // handled by our own IndexedDB queue in src/lib/db.js, not by
         // Workbox — they need app-level retry/status, not just caching.
         globPatterns: ["**/*.{js,css,html,svg,ico,webmanifest}"],
-        // Large photo assets stay network-first; keep SW generation snappy.
-        globIgnores: [
-          "**/dashboard-*.png",
-          "**/add-gate-pass-*.png",
-          "**/factory-*.png",
-          "**/search-gate-pass-*.png",
-          "**/vimpact-logo-*.png",
-        ],
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         navigateFallback: "/index.html",
       },

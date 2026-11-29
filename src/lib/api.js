@@ -1,6 +1,9 @@
-import { authHeader, expireSession } from "./session";
+import { toUploadJpeg } from "./image";
+import { expireSession, getSession } from "./session";
 
-const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:8000";
+const API_BASE = (
+  import.meta.env.VITE_API_URL || "http://localhost:8000"
+).replace(/\/+$/, "");
 
 export class AuthError extends Error {
   constructor(message = "Session expired. Please log in again.") {
@@ -10,335 +13,128 @@ export class AuthError extends Error {
 }
 
 /** Server paths are "/gatepass/{no}/{file}"; absolute URLs pass through. */
-export function resolvePhotoUrl(relativePath) {
-  if (!relativePath) return null;
-  if (/^https?:\/\//i.test(relativePath)) return relativePath;
-  const base = API_BASE.replace(/\/+$/, "");
-  const pathPart =
-    relativePath.startsWith("/") ? relativePath : `/${relativePath}`;
-  return `${base}${pathPart}`;
+export function resolvePhotoUrl(path) {
+  if (!path) return null;
+  if (/^https?:\/\//i.test(path)) return path;
+  return `${API_BASE}${path.startsWith("/") ? "" : "/"}${path}`;
 }
 
-function handleUnauthorized(message) {
-  const msg = message || "Session expired. Please log in again.";
-  expireSession(msg);
-  throw new AuthError(msg);
+async function fetchOrExplain(url, init) {
+  try {
+    return await fetch(url, init);
+  } catch {
+    throw new Error(
+      "Cannot reach the server. Check your connection and try again.",
+    );
+  }
 }
 
-async function unwrap(res) {
+/**
+ * One API call. A body is sent as JSON. With `token`, a 401 or 403 means this
+ * phone may no longer act as the guard, so the session ends.
+ */
+async function request(path, { body, token } = {}) {
+  const res = await fetchOrExplain(`${API_BASE}${path}`, {
+    method: body ? "POST" : "GET",
+    headers: {
+      ...(body && { "Content-Type": "application/json" }),
+      ...(token && { Authorization: `Bearer ${token}` }),
+    },
+    body: body && JSON.stringify(body),
+  });
+  if (res.status === 204) return [];
   const data = await res.json().catch(() => null);
   const message =
     data?.errorObj?.[0]?.errorMessage ||
     "Something went wrong. Please try again.";
-
-  if (res.status === 401) {
-    handleUnauthorized(message);
+  if (res.status === 401 || (token && res.status === 403)) {
+    // Only end the session that made the call, not a newer one.
+    if (token && getSession()?.token === token) expireSession(message);
+    throw new AuthError(message);
   }
-
-  if (!res.ok || !data) {
-    throw new Error(message);
-  }
+  if (!res.ok || !data) throw new Error(message);
   return data.responseObj;
 }
 
-async function postJson(path, body) {
-  let res;
-  try {
-    res = await fetch(`${API_BASE}${path}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
-  } catch {
-    throw new Error(
-      "Cannot reach the server. Check your connection and try again.",
-    );
-  }
-  return unwrap(res);
-}
+const asGuard = (path, body, token = getSession()?.token) =>
+  request(path, { body, token });
 
-function postAuthAction(mode, fields) {
-  return postJson("/v1/Auth", { Mode: mode, ...fields });
-}
+const authAction = (Mode, fields) =>
+  request("/v1/Auth", { body: { Mode, ...fields } });
 
-export async function validateMobile(mobile) {
-  return postAuthAction("ValidateMobile", { Mobile: mobile });
-}
-
-export async function setPin(mobile, pin) {
-  return postAuthAction("SetPin", { Mobile: mobile, Pin: pin });
-}
-
-export async function verifyPin(mobile, pin) {
-  return postAuthAction("VerifyPin", { Mobile: mobile, Pin: pin });
-}
-
-async function postGatePassAction(mode, fields = {}) {
-  const form = new FormData();
-  form.append("Mode", mode);
-  for (const [key, value] of Object.entries(fields)) {
-    if (value === undefined || value === null) continue;
-    form.append(key, value);
-  }
-
-  let res;
-  try {
-    res = await fetch(`${API_BASE}/v1/GatePass`, {
-      method: "POST",
-      // Omit Content-Type so the browser sets the multipart boundary.
-      headers: { ...authHeader() },
-      body: form,
-    });
-  } catch {
-    throw new Error(
-      "Cannot reach the server. Check your connection and try again.",
-    );
-  }
-  return unwrap(res);
-}
-
-function canvasToJpegBlob(canvas, quality) {
-  return new Promise((resolve) => {
-    canvas.toBlob((compressed) => resolve(compressed), "image/jpeg", quality);
-  });
-}
-
-function drawScaledToCanvas(source, maxDim) {
-  let width = source.width || source.naturalWidth || 0;
-  let height = source.height || source.naturalHeight || 0;
-  if (!width || !height) return null;
-
-  if (width > height) {
-    if (width > maxDim) {
-      height = Math.round((height * maxDim) / width);
-      width = maxDim;
-    }
-  } else if (height > maxDim) {
-    width = Math.round((width * maxDim) / height);
-    height = maxDim;
-  }
-
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  const ctx = canvas.getContext("2d");
-  ctx.drawImage(source, 0, 0, width, height);
-  return canvas;
-}
+export const validateMobile = (mobile) =>
+  authAction("ValidateMobile", { Mobile: mobile });
+export const setPin = (mobile, pin) =>
+  authAction("SetPin", { Mobile: mobile, Pin: pin });
+export const verifyPin = (mobile, pin) =>
+  authAction("VerifyPin", { Mobile: mobile, Pin: pin });
 
 /**
- * Resize and compress image using an offscreen canvas to keep uploads lightweight (<500KB)
- * while keeping document text razor sharp. Always prefers JPEG so HEIC/PNG sources
- * match the S3 Content-Type and multipart filenames.
+ * Send one queued pass: reserve a number, put the photos straight into storage,
+ * then confirm. The server shows the pass only after the confirmation.
+ * `onReserved` saves the pass id so a retry reuses it. If `stillQueued` is false
+ * after the photos are up, the guard deleted the pass, so it is not confirmed.
  */
-export async function compressImage(blob, maxDim = 1920, quality = 0.85) {
-  if (!blob || blob.type === "image/svg+xml") {
-    return blob;
-  }
+export async function uploadGatePass(
+  record,
+  { token, onReserved, stillQueued },
+) {
+  if (!record.photos?.length) throw new Error("No photos to upload.");
+  const blobs = await Promise.all(
+    record.photos.map((p) => toUploadJpeg(p.blob)),
+  );
+  const gatePass = (body) => asGuard("/v1/GatePass", body, token);
 
-  // Prefer createImageBitmap — decodes HEIC on Safari where <img> may not.
-  if (typeof createImageBitmap === "function") {
-    try {
-      const bitmap = await createImageBitmap(blob);
-      const alreadySmallJpeg =
-        blob.type === "image/jpeg" &&
-        blob.size < 500 * 1024 &&
-        bitmap.width <= maxDim &&
-        bitmap.height <= maxDim;
-      if (alreadySmallJpeg) {
-        bitmap.close?.();
-        return blob;
-      }
-      const canvas = drawScaledToCanvas(bitmap, maxDim);
-      bitmap.close?.();
-      if (canvas) {
-        const compressed = await canvasToJpegBlob(canvas, quality);
-        if (compressed) return compressed;
-      }
-    } catch {
-      // fall through to <img> path
-    }
-  }
-
-  if (!blob.type || !blob.type.startsWith("image/")) {
-    return blob;
-  }
-
-  return new Promise((resolve) => {
-    const img = new Image();
-    const url = URL.createObjectURL(blob);
-    img.onload = async () => {
-      URL.revokeObjectURL(url);
-      const alreadySmallJpeg =
-        blob.type === "image/jpeg" &&
-        blob.size < 500 * 1024 &&
-        img.naturalWidth <= maxDim &&
-        img.naturalHeight <= maxDim;
-      if (alreadySmallJpeg) {
-        return resolve(blob);
-      }
-      const canvas = drawScaledToCanvas(img, maxDim);
-      if (!canvas) return resolve(blob);
-      const compressed = await canvasToJpegBlob(canvas, quality);
-      resolve(compressed || blob);
-    };
-    img.onerror = () => {
-      URL.revokeObjectURL(url);
-      resolve(blob);
-    };
-    img.src = url;
+  const reserved = await gatePass({
+    Mode: "InitiateUpload",
+    PhotoCount: blobs.length,
+    GatePassId: record.gatePassId ?? undefined,
   });
-}
-
-export async function uploadGatePass(record) {
-  const rawPhotos = record.photos || [];
-  if (!rawPhotos.length) {
-    throw new Error("No photos to upload.");
+  if (reserved.alreadySubmitted) return;
+  const { gatePassId, uploadUrls } = reserved;
+  await onReserved(gatePassId);
+  if (uploadUrls?.length !== blobs.length) {
+    throw new Error("Server returned incomplete upload URLs.");
   }
 
-  // 1. Compress photos on device before network transfer
-  const compressedBlobs = await Promise.all(
-    rawPhotos.map((p) => compressImage(p.blob)),
+  await Promise.all(
+    uploadUrls.map(async ({ uploadUrl }, i) => {
+      const put = await fetchOrExplain(uploadUrl, {
+        method: "PUT",
+        headers: { "Content-Type": "image/jpeg" },
+        body: blobs[i],
+      });
+      if (!put.ok) {
+        throw new Error(`Photo upload failed with status ${put.status}`);
+      }
+    }),
   );
 
-  // 2. Direct AWS S3 Presigned Upload (bypasses serverless payload limits)
-  // If InitiateUpload already created a server row, never fall back to Mode=Add
-  // — that would create a duplicate gate pass.
-  let initiated = false;
-  try {
-    const initRes = await fetch(`${API_BASE}/v1/GatePass`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...authHeader(),
-      },
-      body: JSON.stringify({
-        Mode: "InitiateUpload",
-        PhotoCount: compressedBlobs.length,
-      }),
-    });
+  if (!(await stillQueued())) return;
 
-    if (initRes.status === 401) {
-      await unwrap(initRes);
-    }
-
-    if (initRes.ok) {
-      const initData = await unwrap(initRes);
-      initiated = true;
-      const { gatePassId, gatePassNo, uploadUrls } = initData;
-
-      if (!uploadUrls || uploadUrls.length !== compressedBlobs.length) {
-        throw new Error("Server returned incomplete upload URLs.");
-      }
-
-      // Upload each photo directly to S3 via PUT
-      await Promise.all(
-        uploadUrls.map(async (item, idx) => {
-          const blob = compressedBlobs[idx];
-          const putRes = await fetch(item.uploadUrl, {
-            method: "PUT",
-            headers: { "Content-Type": "image/jpeg" },
-            body: blob,
-          });
-          if (!putRes.ok) {
-            throw new Error(
-              `Direct S3 upload failed with status ${putRes.status}`,
-            );
-          }
-        }),
-      );
-
-      // Confirm completed upload with server
-      const completeRes = await fetch(`${API_BASE}/v1/GatePass`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...authHeader(),
-        },
-        body: JSON.stringify({
-          Mode: "CompleteUpload",
-          GatePassId: gatePassId,
-          Photos: uploadUrls.map((u) => ({ relativePath: u.relativePath })),
-        }),
-      });
-
-      await unwrap(completeRes);
-      return { gatePassNo };
-    }
-  } catch (err) {
-    if (err instanceof AuthError) throw err;
-    if (initiated) throw err;
-    console.warn(
-      "[uploadGatePass] Direct S3 upload unavailable, trying multipart fallback:",
-      err?.message,
-    );
-  }
-
-  // 3. Fallback: multipart POST /v1/GatePass (only when InitiateUpload is unavailable)
-  const form = new FormData();
-  form.append("Mode", "Add");
-  compressedBlobs.forEach((blob, i) => {
-    form.append("Photos", blob, `page-${i + 1}.jpg`);
+  await gatePass({
+    Mode: "CompleteUpload",
+    GatePassId: gatePassId,
+    Photos: uploadUrls.map(({ relativePath }) => ({ relativePath })),
   });
-
-  let res;
-  try {
-    res = await fetch(`${API_BASE}/v1/GatePass`, {
-      method: "POST",
-      headers: { ...authHeader() },
-      body: form,
-    });
-  } catch {
-    throw new Error(
-      "Cannot reach the server. Check your connection and try again.",
-    );
-  }
-
-  const result = await unwrap(res);
-  return { gatePassNo: result.gatePassNo };
 }
 
-export async function fetchGatePassList() {
-  let res;
-  try {
-    res = await fetch(`${API_BASE}/v1/GatePass/list`, {
-      headers: { ...authHeader() },
-    });
-  } catch {
-    throw new Error(
-      "Cannot reach the server. Check your connection and try again.",
-    );
-  }
-  if (res.status === 204) return [];
-  return unwrap(res);
-}
+export const fetchGatePassList = () => asGuard("/v1/GatePass/list");
 
 export async function fetchGatePassPhotos(gatePassId) {
-  let res;
-  try {
-    res = await fetch(`${API_BASE}/v1/GatePass/${gatePassId}/photos`, {
-      headers: { ...authHeader() },
-    });
-  } catch {
-    throw new Error(
-      "Cannot reach the server. Check your connection and try again.",
-    );
-  }
-  if (res.status === 204) return [];
-  const photos = await unwrap(res);
+  const photos = await asGuard(`/v1/GatePass/${gatePassId}/photos`);
   return photos.map((p) => ({
     photoId: p.photoId,
     url: resolvePhotoUrl(p.url),
   }));
 }
 
-export async function deleteGatePassPhoto(gatePassId, photoId) {
-  return postGatePassAction("DeletePhoto", {
+export const deleteGatePassPhoto = (gatePassId, photoId) =>
+  asGuard("/v1/GatePass", {
+    Mode: "DeletePhoto",
     GatePassId: gatePassId,
     PhotoId: photoId,
   });
-}
 
-export async function deleteGatePassRemote(gatePassId) {
-  return postGatePassAction("Delete", { GatePassId: gatePassId });
-}
+export const deleteGatePassRemote = (gatePassId) =>
+  asGuard("/v1/GatePass", { Mode: "Delete", GatePassId: gatePassId });

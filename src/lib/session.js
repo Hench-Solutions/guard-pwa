@@ -3,8 +3,11 @@ const SESSION_KEY = "vimpact-gate:session";
 export const AUTH_EXPIRED_EVENT = "vimpact-gate:auth-expired";
 
 export function getSession() {
-  const raw = localStorage.getItem(SESSION_KEY);
-  return raw ? JSON.parse(raw) : null;
+  try {
+    return JSON.parse(localStorage.getItem(SESSION_KEY));
+  } catch {
+    return null; // damaged value: treat as signed out
+  }
 }
 
 export function startSession({ token, guardId, mobile, name, gate }) {
@@ -35,8 +38,10 @@ export function expireSession(
   );
 }
 
+/** Signed in with a guard id and an unexpired token. The API does the real check. */
 export function isLoggedIn() {
-  return !!getSession()?.token;
+  const session = getSession();
+  return !!session?.token && session.guardId != null;
 }
 
 /** True when JWT `exp` is missing or still in the future (skew: 30s). */
@@ -52,9 +57,4 @@ export function isSessionTokenFresh() {
   } catch {
     return false;
   }
-}
-
-export function authHeader() {
-  const session = getSession();
-  return session?.token ? { Authorization: `Bearer ${session.token}` } : {};
 }

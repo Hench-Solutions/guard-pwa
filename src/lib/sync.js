@@ -1,17 +1,61 @@
 import { AuthError, uploadGatePass } from "./api";
 import { deleteGatePass, listGatePasses, updateGatePass } from "./db";
-import { expireSession, isLoggedIn, isSessionTokenFresh } from "./session";
+import {
+  expireSession,
+  getSession,
+  isLoggedIn,
+  isSessionTokenFresh,
+} from "./session";
 
 // Offline queue: on start, online, and a slow interval fallback.
 let syncing = false;
 let authBlocked = false;
 
+/** One uploader across every open tab, so a queued pass is never sent twice. */
+function withUploadLock(work) {
+  if (!navigator.locks) return work();
+  return navigator.locks.request(
+    "vimpact-gate:upload",
+    { ifAvailable: true },
+    (lock) => (lock ? work() : undefined),
+  );
+}
+
+async function uploadQueue() {
+  const session = getSession();
+  if (!session) return; // signed out while waiting for the upload lock
+  const { guardId, token } = session;
+  // "syncing" is included: it is left over when a tab was closed mid-upload.
+  for (const record of await listGatePasses(guardId)) {
+    // Stop if someone signed out or another guard signed in.
+    if (getSession()?.token !== token) return;
+    // Another tab may have finished or removed it since the list was read.
+    if (!(await updateGatePass(record.localId, { status: "syncing", guardId })))
+      continue;
+    try {
+      await uploadGatePass(record, {
+        token,
+        onReserved: (gatePassId) =>
+          updateGatePass(record.localId, { gatePassId }),
+        // An empty change returns null once the record has been deleted.
+        stillQueued: () => updateGatePass(record.localId, {}),
+      });
+      await deleteGatePass(record.localId);
+    } catch (err) {
+      if (err instanceof AuthError) {
+        // Stays queued and syncs after the next sign-in.
+        await updateGatePass(record.localId, { status: "queued" });
+        authBlocked = true;
+        return;
+      }
+      await updateGatePass(record.localId, { status: "failed" });
+    }
+  }
+}
+
 export async function runSync() {
-  if (syncing || authBlocked) return;
-  if (!navigator.onLine) return;
-  if (!isLoggedIn()) return;
-  // JWT past exp: force login instead of silently skipping forever while
-  // the dashboard still shows "Waiting to sync".
+  if (syncing || authBlocked || !navigator.onLine || !isLoggedIn()) return;
+  // Past expiry: ask for sign-in instead of showing "Waiting to sync" forever.
   if (!isSessionTokenFresh()) {
     expireSession("Session expired. Please log in again.");
     return;
@@ -19,31 +63,7 @@ export async function runSync() {
 
   syncing = true;
   try {
-    const all = await listGatePasses();
-    // Include stuck "syncing" (e.g. tab killed mid-upload) so they retry.
-    // Concurrent runSync is blocked by the `syncing` mutex above.
-    const pending = all.filter(
-      (g) =>
-        g.status === "queued" ||
-        g.status === "failed" ||
-        g.status === "syncing",
-    );
-    for (const record of pending) {
-      await updateGatePass(record.localId, { status: "syncing" });
-      try {
-        await uploadGatePass(record);
-        // Drop local copy once the server has it.
-        await deleteGatePass(record.localId);
-      } catch (err) {
-        if (err instanceof AuthError) {
-          // Leave as queued — will sync after re-login. Do not spin "Retrying".
-          await updateGatePass(record.localId, { status: "queued" });
-          authBlocked = true;
-          return;
-        }
-        await updateGatePass(record.localId, { status: "failed" });
-      }
-    }
+    await withUploadLock(uploadQueue);
   } finally {
     syncing = false;
   }

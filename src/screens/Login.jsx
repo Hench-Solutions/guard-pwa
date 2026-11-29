@@ -2,7 +2,7 @@ import { useState } from "react";
 
 import { useLocation, useNavigate } from "react-router-dom";
 
-import factoryImg from "../assets/factory.png";
+import factoryImg from "../assets/factory.jpg";
 import logo from "../assets/vimpact-logo.png";
 import { BackspaceIcon } from "../components/Icons";
 import {

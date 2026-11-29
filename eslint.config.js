@@ -18,9 +18,6 @@ export default defineConfig([
     },
     rules: {
       // Core no-unused-vars cannot see JSX usage, so ignore PascalCase names.
-      // shortcut: existing effects trip these; make them errors again once refactored.
-      "react-hooks/set-state-in-effect": "warn",
-      "react-hooks/refs": "warn",
       "no-unused-vars": [
         "error",
         {

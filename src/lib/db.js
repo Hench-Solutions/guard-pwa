@@ -23,49 +23,47 @@ function localId() {
   return `local-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
-/** Statuses: queued | syncing | synced | failed */
-export async function createGatePass({ photos, vendorHint }) {
+/** Statuses: queued | syncing | failed. A record is removed once the server has it. */
+export async function createGatePass({ photos, guardId }) {
   const db = await getDB();
   const record = {
     localId: localId(),
-    gatePassNo: null,
+    guardId,
+    gatePassId: null, // set when the server reserves a number, and reused on retry
     photos,
-    vendorHint: vendorHint || "",
     status: "queued",
     createdAt: new Date().toISOString(),
-    editUsed: false,
   };
   await db.put(STORE, record);
   return record;
 }
 
-export async function listGatePasses() {
+/**
+ * This guard's queued passes, newest first. Phones can be shared, so one guard
+ * never sees or uploads another's. Records saved before owners were stored have
+ * no guardId and go to whoever is signed in.
+ */
+export async function listGatePasses(guardId) {
+  if (guardId == null) return [];
   const db = await getDB();
   const all = await db.getAllFromIndex(STORE, "by-createdAt");
-  return all.reverse();
+  return all
+    .filter((r) => r.guardId == null || r.guardId === guardId)
+    .reverse();
 }
 
+/** Returns null if the record was deleted meanwhile. */
 export async function updateGatePass(localIdValue, patch) {
   const db = await getDB();
-  const existing = await db.get(STORE, localIdValue);
-  if (!existing) throw new Error("Gate pass not found");
-  const updated = { ...existing, ...patch };
-  await db.put(STORE, updated);
+  const tx = db.transaction(STORE, "readwrite");
+  const existing = await tx.store.get(localIdValue);
+  const updated = existing ? { ...existing, ...patch } : null;
+  if (updated) await tx.store.put(updated);
+  await tx.done;
   return updated;
 }
 
 export async function deleteGatePass(localIdValue) {
   const db = await getDB();
   await db.delete(STORE, localIdValue);
-}
-
-export async function countPending() {
-  // Single read so a record mid-transition (queued → syncing) cannot be
-  // counted twice across separate IndexedDB transactions.
-  const db = await getDB();
-  const all = await db.getAll(STORE);
-  return all.filter(
-    (g) =>
-      g.status === "queued" || g.status === "failed" || g.status === "syncing",
-  ).length;
 }
