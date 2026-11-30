@@ -2,7 +2,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 
 import { useNavigate } from "react-router-dom";
 
-import addGatePassImg from "../assets/add-gate-pass.png";
+import addGatePassImg from "../assets/add-gate-pass.jpg";
 import {
   CameraIcon,
   CheckIcon,
@@ -11,6 +11,8 @@ import {
 } from "../components/Icons";
 import ScreenHeader from "../components/ScreenHeader";
 import { createGatePass } from "../lib/db";
+import { canvasToJpeg, readAsDataURL, toUploadJpeg } from "../lib/image";
+import { getSession } from "../lib/session";
 import { runSync } from "../lib/sync";
 
 /**
@@ -52,96 +54,26 @@ function getEffectiveMimeType(file) {
   return "image/jpeg";
 }
 
-function readAsDataURL(blob) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result);
-    reader.onerror = () =>
-      reject(reader.error || new Error("FileReader failed"));
-    reader.readAsDataURL(blob);
-  });
-}
-
-function canvasToJpeg(canvas, quality = 0.92) {
-  const url = canvas.toDataURL("image/jpeg", quality);
-  return new Promise((resolve, reject) => {
-    canvas.toBlob(
-      (jpegBlob) => {
-        if (!jpegBlob) {
-          reject(new Error("JPEG encode failed"));
-          return;
-        }
-        resolve({ url, blob: jpegBlob });
-      },
-      "image/jpeg",
-      quality,
-    );
-  });
-}
-
-/**
- * Re-encode to JPEG for both preview (data URL) and upload bytes.
- * Keeps HEIC/odd gallery picks from uploading non-JPEG under a .jpg name.
- */
-async function blobToJpeg(blob) {
-  if (typeof createImageBitmap === "function") {
-    try {
-      const bitmap = await createImageBitmap(blob);
-      const canvas = document.createElement("canvas");
-      canvas.width = bitmap.width;
-      canvas.height = bitmap.height;
-      const ctx = canvas.getContext("2d");
-      ctx.drawImage(bitmap, 0, 0);
-      bitmap.close?.();
-      return await canvasToJpeg(canvas);
-    } catch {
-      // fall through — HEIC/etc. may not decode here
-    }
-  }
-
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    const objectUrl = URL.createObjectURL(blob);
-    img.onload = async () => {
-      try {
-        const canvas = document.createElement("canvas");
-        canvas.width = img.naturalWidth || img.width;
-        canvas.height = img.naturalHeight || img.height;
-        const ctx = canvas.getContext("2d");
-        ctx.drawImage(img, 0, 0);
-        resolve(await canvasToJpeg(canvas));
-      } catch (err) {
-        reject(err);
-      } finally {
-        URL.revokeObjectURL(objectUrl);
-      }
-    };
-    img.onerror = () => {
-      URL.revokeObjectURL(objectUrl);
-      reject(new Error("Image decode failed"));
-    };
-    img.src = objectUrl;
-  });
+/** A data URL preview stays valid in state and storage, unlike a blob: URL. */
+async function toPhoto(blob) {
+  return { id: photoId(), url: await readAsDataURL(blob), blob };
 }
 
 function photoId() {
   return `photo-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
 }
 
-function revokePreviewUrl(url) {
-  if (url && String(url).startsWith("blob:")) {
-    URL.revokeObjectURL(url);
-  }
-}
-
 export default function AddGatePass() {
   const navigate = useNavigate();
+  // Fixed when the screen opens, so photos stay with the guard who took them.
+  const [guardId] = useState(() => getSession()?.guardId);
   const galleryInputId = useId();
   const videoRef = useRef(null);
   const streamRef = useRef(null);
 
   const [photos, setPhotos] = useState([]); // { id, url, blob }
   const [saving, setSaving] = useState(false);
+  const [problem, setProblem] = useState(""); // shown to the guard
   // Sync guard: disabled={saving} only applies after re-render; without this,
   // a double-tap (or both Save buttons) can queue two IndexedDB rows.
   const savingRef = useRef(false);
@@ -173,15 +105,6 @@ export default function AddGatePass() {
     };
   }, []);
 
-  // Keep a ref so unmount can revoke blob: previews without setState.
-  const photosRef = useRef(photos);
-  photosRef.current = photos;
-  useEffect(() => {
-    return () => {
-      photosRef.current.forEach((p) => revokePreviewUrl(p.url));
-    };
-  }, []);
-
   useEffect(() => {
     const video = videoRef.current;
     const stream = streamRef.current;
@@ -194,30 +117,17 @@ export default function AddGatePass() {
     const list = Array.from(files || []).filter(isImageFile);
     if (!list.length) return;
 
+    setProblem("");
     const next = [];
     for (const file of list) {
       try {
-        // Detach bytes from the <input> File handle first. Clearing the input
-        // after pick invalidates File-backed object URLs on iOS / some WebViews,
-        // and can leave a dead preview on desktop PWAs too.
-        const mimeType = getEffectiveMimeType(file);
-        const buffer = await file.arrayBuffer();
-        const blob = new Blob([buffer], { type: mimeType });
-
-        // Data URLs are self-contained in React state — they cannot be
-        // invalidated by resetting the file input. Prefer a re-encoded JPEG
-        // so HEIC/odd MIME picks still show a thumbnail and upload as real JPEG.
-        let url;
-        let uploadBlob = blob;
-        try {
-          const jpeg = await blobToJpeg(blob);
-          url = jpeg.url;
-          uploadBlob = jpeg.blob;
-        } catch {
-          url = await readAsDataURL(blob);
-        }
-
-        next.push({ id: photoId(), url, blob: uploadBlob });
+        // Copy the bytes out of the <input> first: clearing it invalidates the
+        // File on iOS and some WebViews.
+        const copy = new Blob([await file.arrayBuffer()], {
+          type: getEffectiveMimeType(file),
+        });
+        // Resized once here, so the phone stores and uploads the small version.
+        next.push(await toPhoto(await toUploadJpeg(copy)));
       } catch (err) {
         console.error(
           "[AddGatePass] Could not read gallery file:",
@@ -229,6 +139,9 @@ export default function AddGatePass() {
 
     if (next.length) {
       setPhotos((prev) => [...prev, ...next]);
+    }
+    if (next.length < list.length) {
+      setProblem("Some photos could not be read. Please add them again.");
     }
   }
 
@@ -326,43 +239,45 @@ export default function AddGatePass() {
     if (!w || !h) return;
 
     capturingRef.current = true;
+    setProblem("");
     try {
       const canvas = document.createElement("canvas");
       canvas.width = w;
       canvas.height = h;
       const ctx = canvas.getContext("2d");
       ctx.drawImage(video, 0, 0, w, h);
-      const jpeg = await canvasToJpeg(canvas, 0.92);
-      // Data URL keeps camera thumbs consistent with gallery (no blob: quirks).
-      setPhotos((prev) => [
-        ...prev,
-        { id: photoId(), url: jpeg.url, blob: jpeg.blob },
-      ]);
+      const photo = await toPhoto(
+        await toUploadJpeg(await canvasToJpeg(canvas)),
+      );
+      setPhotos((prev) => [...prev, photo]);
       closeCamera();
     } catch (err) {
       console.error("[AddGatePass] Capture failed:", err);
+      closeCamera(); // the message is on the screen behind the camera
+      setProblem("Could not take the photo. Please try again.");
     } finally {
       capturingRef.current = false;
     }
   }
 
   function removePhoto(index) {
-    setPhotos((prev) => {
-      const next = [...prev];
-      const [removed] = next.splice(index, 1);
-      revokePreviewUrl(removed?.url);
-      return next;
-    });
+    setPhotos((prev) => prev.filter((_, i) => i !== index));
   }
 
   async function handleSave() {
     if (photos.length === 0 || savingRef.current) return;
     savingRef.current = true;
     setSaving(true);
+    setProblem("");
     try {
-      await createGatePass({ photos });
+      await createGatePass({ photos, guardId });
       runSync(); // background; do not await
       navigate("/dashboard");
+    } catch (err) {
+      console.error("[AddGatePass] Save failed:", err);
+      setProblem(
+        "Could not save on this phone. Free up some storage and try again. Your photos are still here.",
+      );
     } finally {
       savingRef.current = false;
       setSaving(false);
@@ -461,6 +376,12 @@ export default function AddGatePass() {
           </div>
 
           {galleryInput}
+
+          {problem && (
+            <p className="error" role="alert">
+              {problem}
+            </p>
+          )}
 
           {!online && (
             <div className="badge warn">Offline &middot; will sync on save</div>

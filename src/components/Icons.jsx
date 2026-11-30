@@ -53,22 +53,6 @@ export function CameraIcon(props) {
   );
 }
 
-export function FolderIcon(props) {
-  return (
-    <Icon {...props}>
-      <path
-        d="M3.5 7.5A1.5 1.5 0 0 1 5 6h4.2l1.8 2H19a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 20H5a1.5 1.5 0 0 1-1.5-1.5v-11z"
-        fill="currentColor"
-        opacity="0.18"
-      />
-      <path
-        d="M3.5 7.5A1.5 1.5 0 0 1 5 6h4.2l1.8 2H19a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 20H5a1.5 1.5 0 0 1-1.5-1.5v-11z"
-        {...stroke}
-      />
-    </Icon>
-  );
-}
-
 export function GalleryIcon(props) {
   return (
     <Icon {...props}>

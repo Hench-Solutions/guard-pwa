@@ -11,7 +11,8 @@
     "lint:fix": "eslint . --fix",
     "fmt": "prettier --write \"**/*.{js,jsx,mjs,json,css,md}\" --cache",
     "fmt:check": "prettier --check \"**/*.{js,jsx,mjs,json,css,md}\" --cache",
-    "validate": "eslint . && prettier --check \"**/*.{js,jsx,mjs,json,css,md}\" --cache && vite build",
+    "validate": "eslint . && prettier --check \"**/*.{js,jsx,mjs,json,css,md}\" --cache && vite build && bun test",
+    "test": "bun test",
     "clean": "rm -rf dist node_modules/.cache",
     "cleani": "rm -rf dist node_modules && bun i",
     "prepare": "husky"

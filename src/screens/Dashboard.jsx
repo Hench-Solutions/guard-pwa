@@ -2,11 +2,11 @@ import { useEffect, useState } from "react";
 
 import { useNavigate } from "react-router-dom";
 
-import dashboardImg from "../assets/dashboard.png";
+import dashboardImg from "../assets/dashboard.jpg";
 import addGatePassTile from "../assets/icons/tile-add-gate-pass.png";
 import viewGatePassTile from "../assets/icons/tile-view-gate-pass.png";
 import { BellIcon } from "../components/Icons";
-import { countPending } from "../lib/db";
+import { listGatePasses } from "../lib/db";
 import { clearSession, getSession } from "../lib/session";
 
 function ProfileIcon() {
@@ -28,18 +28,23 @@ export default function Dashboard() {
   const navigate = useNavigate();
   const [pending, setPending] = useState(0);
   const session = getSession();
+  const guardId = session?.guardId;
 
   useEffect(() => {
     let mounted = true;
-    countPending().then((n) => mounted && setPending(n));
+    const refresh = () =>
+      listGatePasses(guardId).then(
+        (queued) => mounted && setPending(queued.length),
+      );
+    refresh();
     const interval = setInterval(() => {
-      countPending().then((n) => mounted && setPending(n));
+      refresh();
     }, 4000);
     return () => {
       mounted = false;
       clearInterval(interval);
     };
-  }, []);
+  }, [guardId]);
 
   function handleLogout() {
     clearSession();

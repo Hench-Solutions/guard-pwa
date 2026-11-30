@@ -29,7 +29,6 @@
   gap: 8px;
 }
 .bell .icon,
-.icon-badge .icon,
 .stage .icon,
 .lightbox-close .icon,
 .thumb-remove .icon,
@@ -489,16 +488,6 @@
   color: var(--ink);
   -webkit-tap-highlight-color: transparent;
 }
-.tile .icon-badge {
-  width: 52px;
-  height: 52px;
-  border-radius: 16px;
-  background: var(--brand-green-soft);
-  color: var(--brand-green-dark);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
 .tile .tile-icon {
   width: 64px;
   height: 64px;
@@ -527,20 +516,12 @@
 .tile-blue {
   background: var(--bottle-blue);
 }
-.tile-blue .icon-badge {
-  background: rgba(255, 255, 255, 0.22);
-  color: #fff;
-}
 .tile-blue .tile-label {
   color: #fff;
 }
 
 .tile-orange {
   background: var(--bottle-orange);
-}
-.tile-orange .icon-badge {
-  background: rgba(255, 255, 255, 0.22);
-  color: #fff;
 }
 .tile-orange .tile-label {
   color: #fff;
@@ -927,10 +908,6 @@ label.btn {
 }
 .capture-choice {
   min-height: 44px;
-}
-.capture-save {
-  width: 100%;
-  margin-top: 2px;
 }
 
 .sheet-overlay {

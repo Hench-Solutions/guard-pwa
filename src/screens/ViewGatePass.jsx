@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
-import searchGatePassImg from "../assets/search-gate-pass.png";
+import searchGatePassImg from "../assets/search-gate-pass.jpg";
 import {
   CheckIcon,
   CloseIcon,
@@ -17,6 +17,7 @@ import {
   resolvePhotoUrl,
 } from "../lib/api";
 import { deleteGatePass, listGatePasses } from "../lib/db";
+import { getSession } from "../lib/session";
 
 const LOCAL_STATUS_LABEL = {
   queued: { text: "Queued", cls: "warn" },
@@ -47,11 +48,6 @@ function Tracker({ stagesDone }) {
 function Lightbox({ url, onClose }) {
   const [failed, setFailed] = useState(false);
   const [retry, setRetry] = useState(0);
-
-  useEffect(() => {
-    setFailed(false);
-    setRetry(0);
-  }, [url]);
 
   if (!url) return null;
 
@@ -91,73 +87,98 @@ function Lightbox({ url, onClose }) {
 
 const LOCAL_STAGE_DONE = { queued: 1, failed: 1, syncing: 2 };
 
+const LOCAL_REFRESH_MS = 4000;
+const SERVER_REFRESH_MS = 30000;
+
+const toLocalRow = (record) => ({
+  key: `local-${record.localId}`,
+  source: "local",
+  localId: record.localId,
+  gatePassNo: null,
+  createdAt: record.createdAt,
+  photoCount: record.photos?.length || 0,
+  photos: (record.photos || []).map((p, i) => ({
+    key: p.id || `local-photo-${i}`,
+    url: p.url || null,
+  })),
+  thumbUrl: record.photos?.[0]?.url || null,
+  statusLabel: LOCAL_STATUS_LABEL[record.status] || LOCAL_STATUS_LABEL.queued,
+  stagesDone: LOCAL_STAGE_DONE[record.status] || 0,
+});
+
+const toServerRow = (pass) => ({
+  key: `server-${pass.gatePassId}`,
+  source: "server",
+  gatePassId: pass.gatePassId,
+  gatePassNo: pass.gatePassNo,
+  createdAt: pass.createdAt,
+  photoCount: pass.photoCount,
+  thumbUrl: resolvePhotoUrl(pass.firstPhotoUrl),
+  statusLabel: { text: "Submitted", cls: "good" },
+  stagesDone: 2,
+});
+
 export default function ViewGatePass() {
-  const [rows, setRows] = useState([]);
+  const [guardId] = useState(() => getSession()?.guardId);
+  const [localRows, setLocalRows] = useState([]);
+  const [serverRows, setServerRows] = useState([]);
   const [query, setQuery] = useState("");
   const [openKey, setOpenKey] = useState(null);
   const [openPhotos, setOpenPhotos] = useState([]); // [{ photoId, url }]
   const [loadError, setLoadError] = useState("");
   const [lightboxUrl, setLightboxUrl] = useState(null);
+  const pendingRef = useRef(0);
+  const openKeyRef = useRef(null); // the row whose photos are wanted
 
-  async function reload() {
-    const local = await listGatePasses();
-
-    let server = [];
+  const loadServer = useCallback(async () => {
     try {
-      server = await fetchGatePassList();
+      const next = (await fetchGatePassList()).map(toServerRow);
+      // Each reply has new signed links. Keep the old thumbnail when nothing
+      // changed, so the phone does not download it again.
+      setServerRows((prev) =>
+        next.map((row) => {
+          const old = prev.find((p) => p.key === row.key);
+          return old?.photoCount === row.photoCount ?
+              { ...row, thumbUrl: old.thumbUrl }
+            : row;
+        }),
+      );
       setLoadError("");
     } catch (err) {
-      // AuthError already clears session + routes to login.
-      if (err instanceof AuthError) return;
-      // Keep local pending rows visible if the server list fails.
-      setLoadError(err.message);
+      // AuthError already clears the session and routes to login.
+      // Otherwise keep showing what is on this device.
+      if (!(err instanceof AuthError)) setLoadError(err.message);
     }
+  }, []);
 
-    const serverRows = server.map((s) => ({
-      key: `server-${s.gatePassId}`,
-      source: "server",
-      gatePassId: s.gatePassId,
-      gatePassNo: s.gatePassNo,
-      createdAt: s.createdAt,
-      photoCount: s.photoCount,
-      thumbUrl: resolvePhotoUrl(s.firstPhotoUrl),
-      statusLabel: { text: "Submitted", cls: "good" },
-      stagesDone: 2,
-      editUsed: s.editUsed,
-    }));
+  const loadLocal = useCallback(async () => {
+    const queued = await listGatePasses(guardId);
+    setLocalRows(queued.map(toLocalRow));
+    // Something finished uploading, so the server list has changed.
+    if (queued.length < pendingRef.current) loadServer();
+    pendingRef.current = queued.length;
+  }, [guardId, loadServer]);
 
-    // Hide local rows once synced (server row replaces them).
-    const pendingRows = local
-      .filter((l) => l.status !== "synced")
-      .map((l) => ({
-        key: `local-${l.localId}`,
-        source: "local",
-        localId: l.localId,
-        gatePassNo: l.gatePassNo,
-        createdAt: l.createdAt,
-        photoCount: l.photos?.length || 0,
-        photos: (l.photos || []).map((p, i) => ({
-          key: p.id || `local-photo-${i}`,
-          url: p.url || null,
-        })),
-        thumbUrl: l.photos?.[0]?.url || null,
-        statusLabel: LOCAL_STATUS_LABEL[l.status] || LOCAL_STATUS_LABEL.queued,
-        stagesDone: LOCAL_STAGE_DONE[l.status] || 0,
-        editUsed: false,
-      }));
-
-    setRows(
-      [...pendingRows, ...serverRows].sort(
-        (a, b) => new Date(b.createdAt) - new Date(a.createdAt),
-      ),
-    );
-  }
+  const reload = () => Promise.all([loadLocal(), loadServer()]);
 
   useEffect(() => {
-    reload();
-    const interval = setInterval(reload, 4000);
-    return () => clearInterval(interval);
-  }, []);
+    // Every load runs from a timer, the first one straight away.
+    const first = setTimeout(() => {
+      loadLocal();
+      loadServer();
+    });
+    const local = setInterval(loadLocal, LOCAL_REFRESH_MS);
+    const server = setInterval(loadServer, SERVER_REFRESH_MS);
+    return () => {
+      clearTimeout(first);
+      clearInterval(local);
+      clearInterval(server);
+    };
+  }, [loadLocal, loadServer]);
+
+  const rows = [...localRows, ...serverRows].sort(
+    (a, b) => new Date(b.createdAt) - new Date(a.createdAt),
+  );
 
   const filtered = rows.filter((r) => {
     if (!query) return true;
@@ -169,18 +190,20 @@ export default function ViewGatePass() {
 
   async function handleToggle(row) {
     if (openKey === row.key) {
+      openKeyRef.current = null;
       setOpenKey(null);
       return;
     }
+    openKeyRef.current = row.key;
     setOpenKey(row.key);
     setOpenPhotos([]);
     if (row.source === "server") {
       try {
-        setOpenPhotos(await fetchGatePassPhotos(row.gatePassId));
-      } catch (err) {
-        // AuthError already clears session + routes to login.
-        if (err instanceof AuthError) return;
-        setOpenPhotos([]);
+        const photos = await fetchGatePassPhotos(row.gatePassId);
+        // A late reply must not put these photos under another entry.
+        if (openKeyRef.current === row.key) setOpenPhotos(photos);
+      } catch {
+        // The list stays empty. AuthError has already routed to login.
       }
     }
   }
@@ -297,13 +320,16 @@ export default function ViewGatePass() {
                                 e.currentTarget.classList.add("thumb-broken");
                               }}
                             />
-                            <button
-                              className="thumb-remove"
-                              onClick={() => handleDeletePhoto(row, photo)}
-                              aria-label="Delete this photo"
-                            >
-                              <CloseIcon size={12} />
-                            </button>
+                            {/* The last photo stays: delete the whole entry instead. */}
+                            {openPhotos.length > 1 && (
+                              <button
+                                className="thumb-remove"
+                                onClick={() => handleDeletePhoto(row, photo)}
+                                aria-label="Delete this photo"
+                              >
+                                <CloseIcon size={12} />
+                              </button>
+                            )}
                           </div>
                         ))
                       : (row.photos || [])
@@ -336,7 +362,12 @@ export default function ViewGatePass() {
         </div>
       </div>
 
-      <Lightbox url={lightboxUrl} onClose={() => setLightboxUrl(null)} />
+      {/* A new key per photo gives each one a fresh failed/retry state. */}
+      <Lightbox
+        key={lightboxUrl}
+        url={lightboxUrl}
+        onClose={() => setLightboxUrl(null)}
+      />
     </div>
   );
 }
