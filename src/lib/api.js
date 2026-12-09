@@ -60,7 +60,7 @@ const asGuard = (path, body, token = getSession()?.token) =>
   request(path, { body, token });
 
 const authAction = (Mode, fields) =>
-  request("/v1/Auth", { body: { Mode, ...fields } });
+  request("/Auth", { body: { Mode, ...fields } });
 
 export const validateMobile = (mobile) =>
   authAction("ValidateMobile", { Mobile: mobile });
@@ -83,7 +83,7 @@ export async function uploadGatePass(
   const blobs = await Promise.all(
     record.photos.map((p) => toUploadJpeg(p.blob)),
   );
-  const gatePass = (body) => asGuard("/v1/GatePass", body, token);
+  const gatePass = (body) => asGuard("/GatePass", body, token);
 
   const reserved = await gatePass({
     Mode: "InitiateUpload",
@@ -119,10 +119,10 @@ export async function uploadGatePass(
   });
 }
 
-export const fetchGatePassList = () => asGuard("/v1/GatePass/list");
+export const fetchGatePassList = () => asGuard("/GatePass/list");
 
 export async function fetchGatePassPhotos(gatePassId) {
-  const photos = await asGuard(`/v1/GatePass/${gatePassId}/photos`);
+  const photos = await asGuard(`/GatePass/${gatePassId}/photos`);
   return photos.map((p) => ({
     photoId: p.photoId,
     url: resolvePhotoUrl(p.url),
@@ -130,11 +130,11 @@ export async function fetchGatePassPhotos(gatePassId) {
 }
 
 export const deleteGatePassPhoto = (gatePassId, photoId) =>
-  asGuard("/v1/GatePass", {
+  asGuard("/GatePass", {
     Mode: "DeletePhoto",
     GatePassId: gatePassId,
     PhotoId: photoId,
   });
 
 export const deleteGatePassRemote = (gatePassId) =>
-  asGuard("/v1/GatePass", { Mode: "Delete", GatePassId: gatePassId });
+  asGuard("/GatePass", { Mode: "Delete", GatePassId: gatePassId });
