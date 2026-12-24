@@ -8,17 +8,12 @@
 
   --accent: #24262b; /* the business card's dark charcoal */
   --accent-dark: #131417;
-  --accent-soft: #24262b17;
-
-  --navy: #1e3a78; /* the logo's "VIMPACT" wordmark blue - stands in for black */
-  --navy-soft: #1e3a7822;
 
   --brand-green: #4f9e2e; /* the logo's ring green, used on buttons */
   --brand-green-dark: #397321;
   --brand-green-soft: #4f9e2e1f;
 
   --bottle-blue: #2f7fc1; /* the logo's middle (blue) bottle */
-  --bottle-blue-dark: #205d92;
   --bottle-orange: #e0932e; /* same hue as the logo's third bottle; reuses --warn's value */
 
   --good: #3f9a46;
