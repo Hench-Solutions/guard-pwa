@@ -5,11 +5,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import factoryImg from "../assets/factory.jpg";
 import logo from "../assets/vimpact-logo.png";
 import { BackspaceIcon } from "../components/Icons";
-import {
-  setPin as apiSetPin,
-  verifyPin as apiVerifyPin,
-  validateMobile,
-} from "../lib/api";
+import { verifyPin as apiVerifyPin, validateMobile } from "../lib/api";
 import { startSession } from "../lib/session";
 import { resetAuthBlock, runSync } from "../lib/sync";
 
@@ -18,7 +14,7 @@ export default function Login() {
   const location = useLocation();
   const [step, setStep] = useState("mobile"); // 'mobile' | 'pin'
   const [mobile, setMobile] = useState("");
-  const [account, setAccount] = useState(null); // { guardId, name, gateName, hasPin }
+  const [account, setAccount] = useState(null); // { guardId, name, gateName }
   const [pin, setPin] = useState("");
   const [error, setError] = useState(location.state?.notice || "");
   const [checking, setChecking] = useState(false);
@@ -51,8 +47,7 @@ export default function Login() {
       setSubmittingPin(true);
       setError("");
       try {
-        const call = account.hasPin ? apiVerifyPin : apiSetPin;
-        const result = await call(mobile, next);
+        const result = await apiVerifyPin(mobile, next);
         startSession({
           token: result.token,
           guardId: result.guardId,
@@ -120,12 +115,7 @@ export default function Login() {
               <p className="badge good">
                 Matched to {account.name} &middot; {account.gateName}
               </p>
-              <p className="hint">
-                Step 2 &middot;{" "}
-                {account.hasPin ?
-                  "Enter your 4-digit PIN"
-                : "Set your 4-digit PIN"}
-              </p>
+              <p className="hint">Step 2 &middot; Enter your 4-digit PIN</p>
               <div className="field-pin">
                 {[0, 1, 2, 3].map((i) => (
                   <span

@@ -64,8 +64,6 @@ const authAction = (Mode, fields) =>
 
 export const validateMobile = (mobile) =>
   authAction("ValidateMobile", { Mobile: mobile });
-export const setPin = (mobile, pin) =>
-  authAction("SetPin", { Mobile: mobile, Pin: pin });
 export const verifyPin = (mobile, pin) =>
   authAction("VerifyPin", { Mobile: mobile, Pin: pin });
 

@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "vercel-build": "bun test && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
     "lint:fix": "eslint . --fix",

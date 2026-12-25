@@ -1,6 +1,19 @@
 # Vimpact Gate
 
-Guard PWA for gate pass capture. Requires Node.js 22.22.1+ and Bun.
+The phone app for Vimpact Care gate guards. It installs from the browser (PWA).
+
+## What it does
+
+- Sign in with a mobile number and PIN
+- Create a gate pass with photos
+- Keep working without a network and send saved passes when it is back
+- See earlier gate passes
+
+Built with React and Vite. It talks to `vimpact-api`; the office app is `vimpactapp`.
+
+## Run locally
+
+Needs Node.js 22.22.1+, Bun and a running `vimpact-api`.
 
 ```bash
 bun install
