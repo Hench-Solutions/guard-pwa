@@ -15,6 +15,8 @@ import { canvasToJpeg, readAsDataURL, toUploadJpeg } from "../lib/image";
 import { getSession } from "../lib/session";
 import { runSync } from "../lib/sync";
 
+const MAX_PHOTOS = 20; // the API's limit for one gate pass
+
 /**
  * Camera permission + live capture. Gallery uses <input type="file"> for iOS/Android libraries.
  */
@@ -85,8 +87,11 @@ export default function AddGatePass() {
     typeof navigator !== "undefined" ? navigator.onLine : true,
   );
   const capturingRef = useRef(false);
+  const cameraRunRef = useRef(0); // moves on each time the camera is shut
+  const full = photos.length >= MAX_PHOTOS;
 
   const cleanupCamera = useCallback(() => {
+    cameraRunRef.current += 1;
     stopStream(streamRef.current);
     streamRef.current = null;
     if (videoRef.current) videoRef.current.srcObject = null;
@@ -138,10 +143,16 @@ export default function AddGatePass() {
     }
 
     if (next.length) {
-      setPhotos((prev) => [...prev, ...next]);
+      setPhotos((prev) => [...prev, ...next].slice(0, MAX_PHOTOS));
     }
     if (next.length < list.length) {
-      setProblem("Some photos could not be read. Please add them again.");
+      setProblem(
+        "Some photos could not be read. Use the camera, or choose JPG photos.",
+      );
+    } else if (photos.length + next.length > MAX_PHOTOS) {
+      setProblem(
+        `A gate pass takes ${MAX_PHOTOS} photos. The rest were not added.`,
+      );
     }
   }
 
@@ -181,7 +192,9 @@ export default function AddGatePass() {
       "Vimpact Gate needs the camera to photograph gate-pass pages. Allow access when prompted.",
     );
 
+    const run = cameraRunRef.current;
     const probe = await probeCameraPermission();
+    if (run !== cameraRunRef.current) return;
     if (probe.state === "unsupported") {
       setCamStatus("unsupported");
       setCamMessage(
@@ -206,10 +219,13 @@ export default function AddGatePass() {
           height: { ideal: 1080 },
         },
       });
+      // Closed while the camera was starting.
+      if (run !== cameraRunRef.current) return stopStream(stream);
       streamRef.current = stream;
       setCamStatus("ready");
       setCamMessage("");
     } catch (err) {
+      if (run !== cameraRunRef.current) return;
       cleanupCamera();
       const denied =
         err?.name === "NotAllowedError" ||
@@ -291,6 +307,7 @@ export default function AddGatePass() {
       accept="image/*,.heic,.heif,image/heic,image/heif"
       multiple
       className="gallery-file-input"
+      disabled={full}
       onChange={handleGalleryChange}
     />
   );
@@ -345,14 +362,16 @@ export default function AddGatePass() {
                 </button>
               </div>
             ))}
-            <button
-              type="button"
-              className="thumb-add"
-              onClick={openPicker}
-              aria-label="Add photo"
-            >
-              <PlusIcon size={22} />
-            </button>
+            {!full && (
+              <button
+                type="button"
+                className="thumb-add"
+                onClick={openPicker}
+                aria-label="Add photo"
+              >
+                <PlusIcon size={22} />
+              </button>
+            )}
           </div>
 
           <div className="capture-actions">
@@ -360,6 +379,7 @@ export default function AddGatePass() {
               type="button"
               className="btn ghost capture-choice btn-with-icon"
               onClick={startCamera}
+              disabled={full}
             >
               <CameraIcon size={18} />
               Camera
@@ -377,6 +397,10 @@ export default function AddGatePass() {
 
           {galleryInput}
 
+          {full && (
+            <p className="hint">{MAX_PHOTOS} photos added, the most allowed.</p>
+          )}
+
           {problem && (
             <p className="error" role="alert">
               {problem}
@@ -390,7 +414,12 @@ export default function AddGatePass() {
 
         <div className="spacer" />
         <div className="sticky-actions">
-          <button type="button" className="btn ghost" onClick={openPicker}>
+          <button
+            type="button"
+            className="btn ghost"
+            onClick={openPicker}
+            disabled={full}
+          >
             Add Another
           </button>
           <button

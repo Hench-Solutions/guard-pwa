@@ -5,15 +5,11 @@ import {
   Navigate,
   Route,
   Routes,
+  useLocation,
   useNavigate,
 } from "react-router-dom";
 
-import {
-  AUTH_EXPIRED_EVENT,
-  expireSession,
-  isLoggedIn,
-  isSessionTokenFresh,
-} from "./lib/session";
+import { AUTH_EXPIRED_EVENT, isLoggedIn } from "./lib/session";
 import { startSyncLoop } from "./lib/sync";
 import AddGatePass from "./screens/AddGatePass";
 import Dashboard from "./screens/Dashboard";
@@ -22,34 +18,28 @@ import ViewGatePass from "./screens/ViewGatePass";
 
 import "./App.css";
 
+// An old token still opens the app, so a guard with no network can keep
+// capturing. The server's 401 is what asks for the PIN again.
 function RequireAuth({ children }) {
-  if (!isLoggedIn()) {
-    return <Navigate to="/login" replace />;
-  }
-  if (!isSessionTokenFresh()) {
-    expireSession("Session expired. Please log in again.");
-    return (
-      <Navigate
-        to="/login"
-        replace
-        state={{ notice: "Session expired. Please log in again." }}
-      />
-    );
-  }
-  return children;
+  if (isLoggedIn()) return children;
+  const notice = "Please log in again. Saved photos upload after you sign in.";
+  return <Navigate to="/login" replace state={{ notice }} />;
 }
 
 function AuthExpiryWatcher() {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   useEffect(() => {
     function onExpired(e) {
+      // Photos not yet saved would be lost. Leaving /add asks for sign-in.
+      if (pathname === "/add") return;
       const notice =
         e?.detail?.reason || "Session expired. Please log in again.";
       navigate("/login", { replace: true, state: { notice } });
     }
     window.addEventListener(AUTH_EXPIRED_EVENT, onExpired);
     return () => window.removeEventListener(AUTH_EXPIRED_EVENT, onExpired);
-  }, [navigate]);
+  }, [navigate, pathname]);
   return null;
 }
 

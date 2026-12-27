@@ -79,7 +79,7 @@ export async function uploadGatePass(
 ) {
   if (!record.photos?.length) throw new Error("No photos to upload.");
   const blobs = await Promise.all(
-    record.photos.map((p) => toUploadJpeg(p.blob)),
+    record.photos.map((p) => toUploadJpeg(p.blob).catch(() => p.blob)),
   );
   const gatePass = (body) => asGuard("/GatePass", body, token);
 

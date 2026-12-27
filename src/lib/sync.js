@@ -1,11 +1,6 @@
-import { AuthError, uploadGatePass } from "./api";
+import { AuthError, fetchGatePassList, uploadGatePass } from "./api";
 import { deleteGatePass, listGatePasses, updateGatePass } from "./db";
-import {
-  expireSession,
-  getSession,
-  isLoggedIn,
-  isSessionTokenFresh,
-} from "./session";
+import { getSession, isLoggedIn, isSessionTokenFresh } from "./session";
 
 // Offline queue: on start, online, and a slow interval fallback.
 let syncing = false;
@@ -55,14 +50,11 @@ async function uploadQueue() {
 
 export async function runSync() {
   if (syncing || authBlocked || !navigator.onLine || !isLoggedIn()) return;
-  // Past expiry: ask for sign-in instead of showing "Waiting to sync" forever.
-  if (!isSessionTokenFresh()) {
-    expireSession("Session expired. Please log in again.");
-    return;
-  }
-
   syncing = true;
   try {
+    // With nothing queued an old token never reaches the server, so ask it.
+    // A 401 ends the session; no network leaves the guard signed in.
+    if (!isSessionTokenFresh()) await fetchGatePassList().catch(() => {});
     await withUploadLock(uploadQueue);
   } finally {
     syncing = false;

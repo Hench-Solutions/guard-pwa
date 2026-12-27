@@ -25,14 +25,18 @@ Object.defineProperty(globalThis, "navigator", {
 });
 
 let calls = [],
-  duringPut = () => {};
+  duringPut = () => {},
+  status = 200,
+  offline = false;
 globalThis.fetch = async (url, init) => {
+  if (offline) throw new TypeError("no network");
   if (init.method === "PUT") {
     duringPut();
     return new Response(null, { status: 200 });
   }
-  const { Mode } = JSON.parse(init.body);
+  const { Mode } = JSON.parse(init.body ?? "{}");
   calls.push(Mode);
+  if (status !== 200) return Response.json({}, { status });
   return Response.json({
     responseObj:
       Mode === "InitiateUpload" ?
@@ -45,11 +49,13 @@ globalThis.fetch = async (url, init) => {
       : {},
   });
 };
-const { startSession } = await import("../src/lib/session.js");
-const { runSync } = await import("../src/lib/sync.js");
+const { isLoggedIn, startSession } = await import("../src/lib/session.js");
+const { resetAuthBlock, runSync } = await import("../src/lib/sync.js");
 beforeEach(() => {
   calls = [];
   duringPut = () => {};
+  status = 200;
+  offline = false;
   records.clear();
   records.set("a", {
     localId: "a",
@@ -88,3 +94,39 @@ test("signing out while waiting for the upload lock uploads nothing", async () =
   expect(calls).toEqual([]);
   expect(records.size).toBe(1);
 });
+
+test("only the server ends a sign-in, and the pass stays queued", async () => {
+  const old = "x." + btoa(JSON.stringify({ exp: 1 })) + ".y";
+  startSession({ token: old, guardId: 4 });
+  expect(isLoggedIn()).toBe(true); // no network needed to keep working
+  status = 401;
+  await runSync();
+  resetAuthBlock();
+  expect(isLoggedIn()).toBe(false);
+  expect(records.get("a").status).toBe("queued");
+});
+
+test("an unreadable picture is refused unless it is a JPEG", async () => {
+  const { toUploadJpeg } = await import("../src/lib/image.js");
+  const jpeg = new Blob(["x"], { type: "image/jpeg" });
+  expect(await toUploadJpeg(jpeg)).toBe(jpeg);
+  await expect(
+    toUploadJpeg(new Blob(["x"], { type: "image/heic" })),
+  ).rejects.toThrow();
+});
+
+for (const [name, down, signedIn] of [
+  ["the server ends an old sign-in even with nothing queued", false, false],
+  ["no network leaves an old sign-in alone", true, true],
+]) {
+  test(name, async () => {
+    const old = "x." + btoa(JSON.stringify({ exp: 1 })) + ".y";
+    startSession({ token: old, guardId: 4 });
+    records.clear();
+    status = 401;
+    offline = down;
+    await runSync();
+    resetAuthBlock();
+    expect(isLoggedIn()).toBe(signedIn);
+  });
+}

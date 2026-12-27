@@ -31,7 +31,7 @@ export const canvasToJpeg = (canvas, quality = QUALITY) =>
 
 /**
  * A JPEG no larger than MAX_DIM. A JPEG that already fits is returned unchanged,
- * and so is anything this browser cannot decode.
+ * and so is one this browser cannot decode. Any other unreadable picture throws.
  */
 export async function toUploadJpeg(blob) {
   try {
@@ -49,7 +49,8 @@ export async function toUploadJpeg(blob) {
       .drawImage(source, 0, 0, canvas.width, canvas.height);
     source.close?.();
     return await canvasToJpeg(canvas);
-  } catch {
+  } catch (err) {
+    if (blob.type !== "image/jpeg") throw err;
     return blob;
   }
 }

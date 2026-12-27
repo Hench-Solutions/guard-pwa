@@ -38,7 +38,7 @@ export function expireSession(
   );
 }
 
-/** Signed in with a guard id and an unexpired token. The API does the real check. */
+/** Signed in with a guard id. An old token counts: the API is the judge. */
 export function isLoggedIn() {
   const session = getSession();
   return !!session?.token && session.guardId != null;
